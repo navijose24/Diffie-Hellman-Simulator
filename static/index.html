@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diffie-Hellman Secure Channel &amp; Network Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <!-- Silk Hero Section: hangs like cloth and cursor pulls it -->
+  <header class="silk-hero" id="silkHero">
+    <canvas id="silkCanvas" aria-hidden="true"></canvas>
+
+    <div class="hero-content">
+      <p class="eyebrow">Cryptographic Key Exchange &amp; Network Traffic Simulator</p>
+      <h1 class="hero-title">Diffie-Hellman<br /><em>Secure Channel</em></h1>
+      <p class="hero-subtitle">
+        Establish a shared secret over an untrusted network, encrypt messages with AES-256-GCM,
+        and observe packet routing, loss, and decryption integrity.
+      </p>
+      <div class="hero-actions">
+        <a href="#simulator" class="btn-primary">Start Simulation</a>
+        <span class="silk-hint">Move cursor across the fabric to pull the silk</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace" id="simulator">
+    <!-- Controls -->
+    <section class="panel controls-panel" aria-label="Simulation Parameters">
+      <div class="panel-header">
+        <div>
+          <span class="step-tag">01 / Configuration</span>
+          <h2>Channel &amp; Network Parameters</h2>
+        </div>
+        <button id="runBtn" class="btn-primary" type="button">Run Simulation</button>
+      </div>
+
+      <div class="controls-grid">
+        <div class="field field-message">
+          <label for="messageInput">Plaintext Message</label>
+          <input
+            id="messageInput"
+            type="text"
+            maxlength="1000"
+            value="Meet at Gate 4 at 18:30. Coordinates encrypted via DH-AES."
+            placeholder="Enter message to encrypt and transmit..."
+          />
+        </div>
+
+        <div class="field">
+          <label for="groupSelect">DH Prime Group</label>
+          <select id="groupSelect">
+            <option value="64">64-bit Educational</option>
+            <option value="256" selected>256-bit Standard</option>
+            <option value="2048">2048-bit RFC 3526</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="packetSizeSelect">Packet Size</label>
+          <select id="packetSizeSelect">
+            <option value="16">16 Bytes</option>
+            <option value="24" selected>24 Bytes</option>
+            <option value="32">32 Bytes</option>
+            <option value="64">64 Bytes</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="routingSelect">Routing Strategy</label>
+          <select id="routingSelect">
+            <option value="shortest" selected>Shortest Path (Dijkstra)</option>
+            <option value="multipath">Balanced Multi-Path</option>
+          </select>
+        </div>
+
+        <div class="field field-slider">
+          <div class="label-row">
+            <label for="lossSlider">Link Loss Probability</label>
+            <span id="lossValue" class="mono-pill">10%</span>
+          </div>
+          <input id="lossSlider" type="range" min="0" max="40" step="1" value="10" />
+        </div>
+
+        <div class="field field-toggle">
+          <label for="retransmitToggle">Auto-Retransmit (ARQ)</label>
+          <label class="toggle">
+            <input id="retransmitToggle" type="checkbox" />
+            <span class="toggle-track"></span>
+            <span class="toggle-text" id="retransmitLabel">Off (Unreliable)</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stage 1: Diffie-Hellman & AES -->
+    <section class="panel" aria-label="Diffie-Hellman Key Exchange">
+      <div class="panel-header">
+        <div>
+          <span class="step-tag">02 / Key Establishment &amp; Encryption</span>
+          <h2>Diffie-Hellman Exchange &amp; AES-256-GCM</h2>
+        </div>
+        <span id="dhStatusBadge" class="status-pill status-slate">Awaiting Run</span>
+      </div>
+
+      <div class="dh-grid">
+        <article class="dh-card">
+          <h3>Source System</h3>
+          <div class="kv-list">
+            <div class="kv">
+              <span>Private Key (a)</span>
+              <code class="copyable" id="srcPriv">—</code>
+            </div>
+            <div class="kv">
+              <span>Public Key (A = gᵃ mod p)</span>
+              <code class="copyable" id="srcPub">—</code>
+            </div>
+            <div class="kv">
+              <span>Computed Secret (Bᵃ mod p)</span>
+              <code class="copyable" id="srcShared">—</code>
+            </div>
+          </div>
+        </article>
+
+        <article class="dh-card dh-channel">
+          <h3>Public Channel &amp; KDF</h3>
+          <div class="kv-list">
+            <div class="kv">
+              <span>Prime Modulus (p) &amp; Generator (g)</span>
+              <code class="copyable" id="dhPrime">—</code>
+            </div>
+            <div class="kv">
+              <span>Derived AES-256 Key (SHA-256)</span>
+              <code class="copyable highlight-code" id="aesKey">—</code>
+            </div>
+            <div class="kv">
+              <span>AES-GCM Ciphertext + Nonce</span>
+              <code class="copyable" id="cipherPreview">—</code>
+            </div>
+          </div>
+        </article>
+
+        <article class="dh-card">
+          <h3>Destination System</h3>
+          <div class="kv-list">
+            <div class="kv">
+              <span>Private Key (b)</span>
+              <code class="copyable" id="dstPriv">—</code>
+            </div>
+            <div class="kv">
+              <span>Public Key (B = gᵇ mod p)</span>
+              <code class="copyable" id="dstPub">—</code>
+            </div>
+            <div class="kv">
+              <span>Computed Secret (Aᵇ mod p)</span>
+              <code class="copyable" id="dstShared">—</code>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Stage 2: Network Topology & Performance -->
+    <section class="panel" aria-label="Network Simulation and Performance">
+      <div class="panel-header">
+        <div>
+          <span class="step-tag">03 / Packet Routing &amp; Performance</span>
+          <h2>Network Traffic &amp; Decryption Verification</h2>
+        </div>
+        <button id="replayBtn" class="btn-secondary" type="button">Replay Packet Flow</button>
+      </div>
+
+      <div class="metrics-row">
+        <div class="metric-card">
+          <span class="metric-label">Delivery Rate (PDR)</span>
+          <strong class="metric-value" id="metricPdr">—</strong>
+          <span class="metric-sub" id="metricLossSub">Loss: —</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Packets</span>
+          <strong class="metric-value" id="metricPackets">—</strong>
+          <span class="metric-sub" id="metricRetrySub">Retransmissions: —</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Average Latency</span>
+          <strong class="metric-value" id="metricLatency">—</strong>
+          <span class="metric-sub" id="metricBytesSub">Wire overhead: —</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">AES Verification</span>
+          <strong class="metric-value" id="metricDecrypt">—</strong>
+          <span class="metric-sub" id="metricGroupSub">Group: —</span>
+        </div>
+      </div>
+
+      <div class="network-split">
+        <div class="topology-box">
+          <div class="box-title">
+            <span>Simulated Network Topology</span>
+            <span class="legend">
+              <i class="dot dot-ok"></i> Delivered
+              <i class="dot dot-drop"></i> Dropped
+            </span>
+          </div>
+          <svg id="topologySvg" viewBox="0 0 660 260" role="img" aria-label="Network topology diagram"></svg>
+        </div>
+
+        <div class="output-box">
+          <div class="box-title">
+            <span>Destination Decrypted Output</span>
+            <span id="decryptBadge" class="status-pill">—</span>
+          </div>
+          <p id="decryptedOutput" class="decrypted-text">Run the simulation to inspect decrypted data.</p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="packet-table">
+          <thead>
+            <tr>
+              <th>Seq</th>
+              <th>Size</th>
+              <th>Route Path</th>
+              <th>Attempts</th>
+              <th>Latency</th>
+              <th>Encrypted Chunk (Hex)</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="packetTableBody">
+            <tr>
+              <td colspan="7" class="empty-cell">No packets transmitted yet.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>Diffie-Hellman Key Exchange &bull; AES-256-GCM &bull; Probabilistic Network Routing</span>
+  </footer>
+
+  <div id="copyToast" class="toast" role="status" aria-live="polite">Copied to clipboard</div>
+
+  <script src="/static/silk.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
