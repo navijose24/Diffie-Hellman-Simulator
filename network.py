@@ -1,6 +1,6 @@
 """Simulated packetized network routing and probability-based traffic evaluation."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import heapq
 import random
 
@@ -41,6 +41,7 @@ class PacketRecord:
     attempts: int
     delivered: bool
     dropped_at: str | None
+    attempt_trace: list[dict[str, object]] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -82,18 +83,47 @@ def _link_stats(u: str, v: str) -> tuple[float, float]:
     return 10.0, 1.0
 
 
-def _traverse_once(route: list[str], link_loss_prob: float) -> tuple[bool, float, str | None]:
+def _normalize_edge_key(u: str, v: str) -> str:
+    return "|".join(sorted((u.strip(), v.strip())))
+
+
+def _parse_link_overrides(overrides: dict[str, float] | None) -> dict[str, float]:
+    if not overrides:
+        return {}
+    parsed: dict[str, float] = {}
+    for raw_key, prob in overrides.items():
+        sep = "->" if "->" in raw_key else ("|" if "|" in raw_key else "-")
+        parts = [p.strip() for p in raw_key.split(sep) if p.strip()]
+        if len(parts) == 2:
+            parsed[_normalize_edge_key(parts[0], parts[1])] = float(prob)
+    return parsed
+
+
+def _traverse_once(
+    route: list[str],
+    link_loss_prob: float,
+    rng: random.Random,
+    link_overrides: dict[str, float],
+    offline_nodes: set[str],
+) -> tuple[bool, float, str | None, str | None]:
     """Simulate a single hop-by-hop traversal for one packet."""
     total_latency = 0.0
     for idx in range(len(route) - 1):
         u, v = route[idx], route[idx + 1]
         base_latency, weight = _link_stats(u, v)
         # Jitter +/- 20% simulates realistic queuing variance across links.
-        total_latency += base_latency * random.uniform(0.8, 1.2)
-        effective_loss = min(0.95, max(0.0, link_loss_prob * weight))
-        if random.random() < effective_loss:
-            return False, round(total_latency, 2), f"{u} -> {v}"
-    return True, round(total_latency, 2), None
+        total_latency += base_latency * rng.uniform(0.8, 1.2)
+        if u in offline_nodes or v in offline_nodes:
+            return False, round(total_latency, 2), f"{u} -> {v}", "node_down"
+
+        edge_key = _normalize_edge_key(u, v)
+        if edge_key in link_overrides:
+            effective_loss = min(0.95, max(0.0, link_overrides[edge_key]))
+        else:
+            effective_loss = min(0.95, max(0.0, link_loss_prob * weight))
+        if rng.random() < effective_loss:
+            return False, round(total_latency, 2), f"{u} -> {v}", "link_loss"
+    return True, round(total_latency, 2), None, None
 
 
 def simulate_transmission(
@@ -104,10 +134,18 @@ def simulate_transmission(
     routing_mode: str = "shortest",
     retransmit: bool = False,
     max_attempts: int = 4,
+    link_loss_overrides: dict[str, float] | None = None,
+    node_down: dict[str, object] | None = None,
+    seed: int | None = None,
 ) -> tuple[list[PacketRecord], dict[int, bytes], NetworkMetrics]:
     """Split encrypted payload into packets, route them, and evaluate network metrics."""
     if packet_size < 8:
         raise ValueError("packet_size must be at least 8 bytes")
+
+    rng = random.Random(seed)
+    overrides = _parse_link_overrides(link_loss_overrides)
+    down_node_name = str(node_down["node"]) if node_down and node_down.get("node") else None
+    down_after_pkt = int(node_down.get("after_packet", 1)) if node_down else 0
 
     chunks = [payload[i : i + packet_size] for i in range(0, len(payload), packet_size)]
     primary_route = shortest_path()
@@ -116,25 +154,48 @@ def simulate_transmission(
     received_chunks: dict[int, bytes] = {}
     total_transmissions = 0
     delivered_latencies: list[float] = []
+    discovered_down_nodes: set[str] = set()
 
     for seq, chunk in enumerate(chunks, start=1):
+        offline_nodes: set[str] = set()
+        if down_node_name and seq > down_after_pkt:
+            offline_nodes.add(down_node_name)
+
         attempts = 0
         delivered = False
         cumulative_latency = 0.0
         dropped_at: str | None = None
         chosen_route = primary_route
+        attempt_trace: list[dict[str, object]] = []
 
         max_tries = max_attempts if retransmit else 1
         while attempts < max_tries and not delivered:
             attempts += 1
             total_transmissions += 1
             if routing_mode == "multipath":
-                chosen_route = random.choice(ROUTING_PATHS)
+                healthy_paths = [
+                    p for p in ROUTING_PATHS
+                    if not any(n in discovered_down_nodes for n in p)
+                ]
+                pool = healthy_paths if healthy_paths else ROUTING_PATHS
+                chosen_route = rng.choice(pool)
             else:
                 chosen_route = primary_route
 
-            ok, hop_latency, drop_edge = _traverse_once(chosen_route, link_loss_prob)
+            ok, hop_latency, drop_edge, reason = _traverse_once(
+                chosen_route, link_loss_prob, rng, overrides, offline_nodes
+            )
             cumulative_latency += hop_latency
+            attempt_trace.append(
+                {
+                    "attempt": attempts,
+                    "route": list(chosen_route),
+                    "delivered": ok,
+                    "latency_ms": hop_latency,
+                    "dropped_at": drop_edge,
+                    "reason": reason,
+                }
+            )
             if ok:
                 delivered = True
                 dropped_at = None
@@ -142,6 +203,11 @@ def simulate_transmission(
                 delivered_latencies.append(round(cumulative_latency, 2))
             else:
                 dropped_at = drop_edge
+                if reason == "node_down" and drop_edge:
+                    # Mark downstream failed node as discovered so multipath ARQ can avoid it.
+                    _, failed_node = [p.strip() for p in drop_edge.split("->")]
+                    if failed_node in offline_nodes:
+                        discovered_down_nodes.add(failed_node)
 
         records.append(
             PacketRecord(
@@ -153,6 +219,7 @@ def simulate_transmission(
                 attempts=attempts,
                 delivered=delivered,
                 dropped_at=dropped_at,
+                attempt_trace=attempt_trace,
             )
         )
 

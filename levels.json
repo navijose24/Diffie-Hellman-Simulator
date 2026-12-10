@@ -1,0 +1,239 @@
+{
+  "missions": [
+    {
+      "id": "m1",
+      "number": 1,
+      "title": "Clean Wire",
+      "subtitle": "L1 · No Loss",
+      "briefing": "Establish a secure channel over a lossless topology. Avoid weak 64-bit primes and minimize hop latency.",
+      "objective": "100% integrity, DH >= 256-bit, avg latency <= 35 ms",
+      "hint": "Shortest Path (Dijkstra) routes via R1–R3 in ~27 ms. Pick 2048-bit for 3 stars.",
+      "message": "Sector 7 relay online. Handshake confirmed.",
+      "config": {
+        "loss_probability": 0.0,
+        "link_loss_overrides": {},
+        "node_down": null,
+        "seed": 101
+      },
+      "controls": {
+        "allowed_groups": ["64", "256", "2048"],
+        "allowed_packet_sizes": [16, 24, 32, 64],
+        "allowed_routing": ["shortest", "multipath"],
+        "allow_retransmit": false,
+        "locked_loss": 0,
+        "defaults": {
+          "dh_group": "64",
+          "packet_size": 24,
+          "routing_mode": "multipath",
+          "retransmit": false
+        }
+      },
+      "win": {
+        "require_verified": true,
+        "min_pdr": 100.0,
+        "max_avg_latency_ms": 35.0,
+        "allowed_groups": ["256", "2048"]
+      },
+      "stars": {
+        "two_star_max_latency_ms": 31.0,
+        "three_star_max_latency_ms": 30.0,
+        "three_star_max_retransmissions": 0,
+        "three_star_group": "2048"
+      }
+    },
+    {
+      "id": "m2",
+      "number": 2,
+      "title": "Static on the Line",
+      "subtitle": "L2 · Low Loss",
+      "briefing": "Noise introduces a 15% drop probability on every link. Without recovery, a single dropped packet breaks AES-GCM.",
+      "objective": "100% integrity, DH >= 256-bit, avg latency <= 65 ms",
+      "hint": "Enable ARQ (Auto-Retransmit). Larger packets mean fewer frames exposed to loss.",
+      "message": "Relay key rotated. Proceed to checkpoint Bravo at dusk.",
+      "config": {
+        "loss_probability": 0.15,
+        "link_loss_overrides": {},
+        "node_down": null,
+        "seed": 201
+      },
+      "controls": {
+        "allowed_groups": ["256", "2048"],
+        "allowed_packet_sizes": [16, 24, 32, 64],
+        "allowed_routing": ["shortest", "multipath"],
+        "allow_retransmit": true,
+        "locked_loss": 15,
+        "defaults": {
+          "dh_group": "256",
+          "packet_size": 16,
+          "routing_mode": "shortest",
+          "retransmit": false
+        }
+      },
+      "win": {
+        "require_verified": true,
+        "min_pdr": 100.0,
+        "max_avg_latency_ms": 65.0,
+        "allowed_groups": ["256", "2048"]
+      },
+      "stars": {
+        "two_star_max_latency_ms": 50.0,
+        "three_star_max_latency_ms": 45.0,
+        "three_star_max_retransmissions": 1
+      }
+    },
+    {
+      "id": "m3",
+      "number": 3,
+      "title": "Congested Trunk",
+      "subtitle": "L3 · High Link Loss",
+      "briefing": "The R1–R3 trunk is experiencing severe 75% packet loss. Static shortest-path routing will stall on the damaged link.",
+      "objective": "100% integrity, avg latency <= 65 ms, retransmissions <= 4",
+      "hint": "Switch to Balanced Multi-Path + ARQ so traffic spreads across healthier links.",
+      "message": "Telemetry burst encrypted. Reroute away from congested trunk.",
+      "config": {
+        "loss_probability": 0.05,
+        "link_loss_overrides": {
+          "R1|R3": 0.75
+        },
+        "node_down": null,
+        "seed": 310
+      },
+      "controls": {
+        "allowed_groups": ["256", "2048"],
+        "allowed_packet_sizes": [16, 24, 32, 64],
+        "allowed_routing": ["shortest", "multipath"],
+        "allow_retransmit": true,
+        "locked_loss": 5,
+        "defaults": {
+          "dh_group": "256",
+          "packet_size": 24,
+          "routing_mode": "shortest",
+          "retransmit": false
+        }
+      },
+      "win": {
+        "require_verified": true,
+        "min_pdr": 100.0,
+        "max_avg_latency_ms": 65.0,
+        "max_retransmissions": 4,
+        "allowed_groups": ["256", "2048"]
+      },
+      "stars": {
+        "two_star_max_latency_ms": 52.0,
+        "three_star_max_latency_ms": 44.0,
+        "three_star_max_retransmissions": 2
+      }
+    },
+    {
+      "id": "m4",
+      "number": 4,
+      "title": "Router Outage",
+      "subtitle": "L4 · Mid-Run Node Failure",
+      "briefing": "Router R3 goes offline after packet #1. Shortest-path routing keeps hitting the dead node; adapt your routing and recovery.",
+      "objective": "100% integrity, survive R3 outage, avg latency <= 75 ms",
+      "hint": "Multi-Path discovers the outage and reroutes via R2–R4 when ARQ is enabled.",
+      "message": "Emergency failover active: switching traffic off R3 backbone.",
+      "config": {
+        "loss_probability": 0.06,
+        "link_loss_overrides": {},
+        "node_down": {
+          "node": "R3",
+          "after_packet": 1
+        },
+        "seed": 404
+      },
+      "controls": {
+        "allowed_groups": ["256", "2048"],
+        "allowed_packet_sizes": [16, 24, 32],
+        "allowed_routing": ["shortest", "multipath"],
+        "allow_retransmit": true,
+        "locked_loss": 6,
+        "defaults": {
+          "dh_group": "256",
+          "packet_size": 24,
+          "routing_mode": "shortest",
+          "retransmit": false
+        }
+      },
+      "win": {
+        "require_verified": true,
+        "min_pdr": 100.0,
+        "max_avg_latency_ms": 75.0,
+        "allowed_groups": ["256", "2048"]
+      },
+      "stars": {
+        "two_star_max_latency_ms": 58.0,
+        "three_star_max_latency_ms": 48.0,
+        "three_star_max_retransmissions": 2
+      }
+    },
+    {
+      "id": "m5",
+      "number": 5,
+      "title": "Zero Margin",
+      "subtitle": "L5 · Tight Budget & High Loss",
+      "briefing": "Hostile links (20% base loss, 60% on R1–R3) and a strict latency ceiling. Balance payload size, routing, and retries.",
+      "objective": "100% integrity, avg latency <= 58 ms, retransmissions <= 3",
+      "hint": "Maximize packet size (64 B) to cut packet count, enable ARQ, and use Multi-Path.",
+      "message": "Final dispatch: full AES-GCM seal verified under hostile conditions.",
+      "config": {
+        "loss_probability": 0.20,
+        "link_loss_overrides": {
+          "R1|R3": 0.60,
+          "R2|R4": 0.15
+        },
+        "node_down": null,
+        "seed": 503
+      },
+      "controls": {
+        "allowed_groups": ["256", "2048"],
+        "allowed_packet_sizes": [16, 24, 32, 64],
+        "allowed_routing": ["shortest", "multipath"],
+        "allow_retransmit": true,
+        "locked_loss": 20,
+        "defaults": {
+          "dh_group": "256",
+          "packet_size": 16,
+          "routing_mode": "shortest",
+          "retransmit": false
+        }
+      },
+      "win": {
+        "require_verified": true,
+        "min_pdr": 100.0,
+        "max_avg_latency_ms": 58.0,
+        "max_retransmissions": 3,
+        "allowed_groups": ["256", "2048"]
+      },
+      "stars": {
+        "two_star_max_latency_ms": 50.0,
+        "three_star_max_latency_ms": 45.0,
+        "three_star_max_retransmissions": 1
+      }
+    }
+  ],
+  "attacker_levels": [
+    {
+      "id": "a1",
+      "number": 1,
+      "role": "eve",
+      "title": "Eve: Passive Eavesdropper",
+      "subtitle": "A1 · Brute-Force Discrete Log",
+      "briefing": "Eve taps the wire and reads public values p, g, A, and B. Launch her simulated brute-force search against 64-bit vs 256/2048-bit groups.",
+      "objective": "Observe how 64-bit DH is vulnerable to brute force while 256-bit and 2048-bit withstand it.",
+      "lesson": "Security depends on group size. Even though Eve sees p, g, A, and B on the wire, computing a from g^a mod p is computationally infeasible for 256-bit+ safe primes.",
+      "message": "Coordinates alpha: 12.9716 N, 77.5946 E."
+    },
+    {
+      "id": "a2",
+      "number": 2,
+      "role": "mallory",
+      "title": "Mallory: Man-in-the-Middle",
+      "subtitle": "A2 · Active Key Substitution",
+      "briefing": "Raw Diffie-Hellman does not verify who sent A or B. Intercept the wire as Mallory and swap both public keys with your own.",
+      "objective": "Swap public keys mid-handshake to force mismatched shared secrets and break AES-GCM.",
+      "lesson": "Without authenticated key exchange (digital signatures, certificates, or pre-shared identity keys), Mallory can split the channel into two separate DH sessions.",
+      "message": "Authorize transfer: 4200 credits to Vault B."
+    }
+  ]
+}

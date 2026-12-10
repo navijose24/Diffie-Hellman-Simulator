@@ -1,6 +1,7 @@
 """FastAPI server for the Diffie-Hellman Secure Communication & Network Simulator."""
 
 from dataclasses import asdict
+import json
 from pathlib import Path
 from typing import Literal
 from fastapi import FastAPI
@@ -12,9 +13,15 @@ from crypto import decrypt_message, encrypt_message, run_diffie_hellman
 from network import NODE_POSITIONS, TOPOLOGY, simulate_transmission
 
 STATIC_DIR = Path(__file__).parent / "static"
+LEVELS_FILE = Path(__file__).parent / "levels.json"
 
 app = FastAPI(title="Diffie-Hellman Secure Channel Simulator")
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+class NodeDownEvent(BaseModel):
+    node: Literal["Source", "R1", "R2", "R3", "R4", "Destination"]
+    after_packet: int = Field(default=1, ge=0, le=50)
 
 
 class SimulationRequest(BaseModel):
@@ -28,6 +35,10 @@ class SimulationRequest(BaseModel):
     loss_probability: float = Field(default=0.10, ge=0.0, le=0.45)
     routing_mode: Literal["shortest", "multipath"] = "shortest"
     retransmit: bool = False
+    link_loss_overrides: dict[str, float] | None = None
+    node_down: NodeDownEvent | None = None
+    seed: int | None = None
+    mitm_intercept: bool = False
 
 
 @app.get("/")
@@ -38,6 +49,12 @@ def index() -> FileResponse:
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/api/levels")
+def get_levels() -> dict[str, object]:
+    with LEVELS_FILE.open("r", encoding="utf-8") as fh:
+        return json.load(fh)
 
 
 def _topology_payload() -> dict[str, object]:
@@ -54,8 +71,10 @@ def _topology_payload() -> dict[str, object]:
 
 @app.post("/api/simulate")
 def simulate(req: SimulationRequest) -> dict[str, object]:
-    dh_result, aes_key = run_diffie_hellman(req.dh_group)
-    nonce, ciphertext = encrypt_message(req.message, aes_key)
+    dh_result, aes_key = run_diffie_hellman(
+        req.dh_group, seed=req.seed, mitm_intercept=req.mitm_intercept
+    )
+    nonce, ciphertext = encrypt_message(req.message, aes_key, seed=req.seed)
     wire_payload = nonce + ciphertext
 
     records, received_chunks, metrics = simulate_transmission(
@@ -65,15 +84,29 @@ def simulate(req: SimulationRequest) -> dict[str, object]:
         link_loss_prob=req.loss_probability,
         routing_mode=req.routing_mode,
         retransmit=req.retransmit,
+        link_loss_overrides=req.link_loss_overrides,
+        node_down=req.node_down.model_dump() if req.node_down else None,
+        seed=req.seed,
     )
 
     if len(received_chunks) == metrics.total_packets and metrics.total_packets > 0:
         reassembled = b"".join(
             received_chunks[i] for i in range(1, metrics.total_packets + 1)
         )
-        dec_ok, dec_output = decrypt_message(
-            reassembled[:12], reassembled[12:], aes_key
+        # In MITM mode, Destination holds a different AES key derived from Mallory's public value.
+        dest_key = (
+            bytes.fromhex(dh_result.dest_aes_key_hex)
+            if dh_result.mitm_intercepted and dh_result.dest_aes_key_hex
+            else aes_key
         )
+        dec_ok, dec_output = decrypt_message(
+            reassembled[:12], reassembled[12:], dest_key
+        )
+        if not dec_ok and dh_result.mitm_intercepted:
+            dec_output = (
+                "AES-GCM verification failed: shared secrets do not match due to "
+                "Man-in-the-Middle public key substitution."
+            )
     else:
         missing = metrics.total_packets - len(received_chunks)
         dec_ok = False

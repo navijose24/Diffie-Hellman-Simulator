@@ -18,29 +18,113 @@
     <canvas id="silkCanvas" aria-hidden="true"></canvas>
 
     <div class="hero-content">
-      <p class="eyebrow">Cryptographic Key Exchange &amp; Network Traffic Simulator</p>
-      <h1 class="hero-title">Diffie-Hellman<br /><em>Secure Channel</em></h1>
+      <p class="eyebrow">Cryptographic Key Exchange &amp; Network Traffic Mini-Game</p>
+      <h1 class="hero-title">Secure Channel<br /><em>The Game</em></h1>
       <p class="hero-subtitle">
-        Establish a shared secret over an untrusted network, encrypt messages with AES-256-GCM,
-        and observe packet routing, loss, and decryption integrity.
+        Establish a shared secret over an untrusted network, outsmart packet loss and node outages,
+        test attacker threats, and verify AES-256-GCM integrity.
       </p>
       <div class="hero-actions">
-        <a href="#simulator" class="btn-primary">Start Simulation</a>
+        <div class="hero-cta-row">
+          <a href="#simulator" id="heroPlayBtn" class="btn-primary">Play Missions</a>
+          <a href="#simulator" id="heroSandboxBtn" class="btn-secondary">Open Sandbox</a>
+        </div>
         <span class="silk-hint">Move cursor across the fabric to pull the silk</span>
       </div>
     </div>
   </header>
 
   <main class="workspace" id="simulator">
+    <!-- Top Mode Switcher & Global Game Bar -->
+    <nav class="mode-bar" aria-label="Simulator Modes">
+      <div class="mode-tabs" role="tablist" aria-label="Game Mode">
+        <button id="tabMission" class="mode-tab active" role="tab" aria-selected="true" type="button">
+          Mission Mode
+        </button>
+        <button id="tabAttacker" class="mode-tab" role="tab" aria-selected="false" type="button">
+          Attacker Mode
+        </button>
+        <button id="tabSandbox" class="mode-tab" role="tab" aria-selected="false" type="button">
+          Sandbox
+        </button>
+      </div>
+      <div class="mode-meta">
+        <span id="totalStarsBadge" class="mono-pill" title="Total stars earned">★ 0 / 15</span>
+        <button id="soundToggleBtn" class="btn-secondary btn-compact" type="button" aria-pressed="false">
+          Sound: On
+        </button>
+      </div>
+    </nav>
+
+    <!-- Live Mission HUD -->
+    <section id="missionHud" class="hud-bar hidden" aria-label="Mission Status HUD">
+      <div class="hud-primary">
+        <div class="hud-title-row">
+          <span id="hudLevelBadge" class="status-pill status-slate">L1</span>
+          <strong id="hudTitle">Clean Wire</strong>
+          <span id="hudHazardBadge" class="status-pill status-warn hidden"></span>
+        </div>
+        <p id="hudObjective" class="hud-objective">Objective: —</p>
+      </div>
+      <div class="hud-stats">
+        <div class="hud-stat">
+          <span>PDR</span>
+          <strong id="hudPdr">—</strong>
+        </div>
+        <div class="hud-stat">
+          <span>Latency</span>
+          <strong id="hudLatency">—</strong>
+        </div>
+        <div class="hud-stat">
+          <span>Retries</span>
+          <strong id="hudRetries">—</strong>
+        </div>
+        <div class="hud-stat">
+          <span>Stars</span>
+          <strong id="hudStars" class="hud-stars">☆☆☆</strong>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button id="hudHintBtn" class="btn-secondary btn-compact" type="button">Hint</button>
+        <button id="hudLevelsBtn" class="btn-secondary btn-compact" type="button">Levels</button>
+      </div>
+    </section>
+
+    <!-- Level Select Screen -->
+    <section id="levelSelectPanel" class="panel" aria-label="Mission Level Select">
+      <div class="panel-header">
+        <div>
+          <span class="step-tag">Campaign / 5 Missions</span>
+          <h2>Select a Mission</h2>
+        </div>
+        <button id="resetProgressBtn" class="btn-secondary btn-compact" type="button">Reset Progress</button>
+      </div>
+      <div id="missionGrid" class="level-grid"></div>
+    </section>
+
+    <!-- Attacker Mode Panel (populated in Attacker Mode) -->
+    <section id="attackerPanel" class="panel hidden" aria-label="Attacker Mode">
+      <div class="panel-header">
+        <div>
+          <span class="step-tag">Adversary Lab / Simulated Attacks</span>
+          <h2 id="attackerHeading">Attacker Mode</h2>
+        </div>
+        <div id="attackerTabs" class="attacker-tabs"></div>
+      </div>
+      <div id="attackerBody"></div>
+    </section>
+
     <!-- Controls -->
-    <section class="panel controls-panel" aria-label="Simulation Parameters">
+    <section id="controlsPanel" class="panel controls-panel" aria-label="Simulation Parameters">
       <div class="panel-header">
         <div>
           <span class="step-tag">01 / Configuration</span>
-          <h2>Channel &amp; Network Parameters</h2>
+          <h2 id="controlsHeading">Channel &amp; Network Parameters</h2>
         </div>
         <button id="runBtn" class="btn-primary" type="button">Run Simulation</button>
       </div>
+
+      <div id="missionBriefBar" class="mission-brief hidden"></div>
 
       <div class="controls-grid">
         <div class="field field-message">
@@ -101,7 +185,7 @@
     </section>
 
     <!-- Stage 1: Diffie-Hellman & AES -->
-    <section class="panel" aria-label="Diffie-Hellman Key Exchange">
+    <section id="dhPanel" class="panel" aria-label="Diffie-Hellman Key Exchange">
       <div class="panel-header">
         <div>
           <span class="step-tag">02 / Key Establishment &amp; Encryption</span>
@@ -110,8 +194,26 @@
         <span id="dhStatusBadge" class="status-pill status-slate">Awaiting Run</span>
       </div>
 
+      <!-- Step-by-step animated handshake wire -->
+      <div id="dhWireStage" class="dh-wire-stage" aria-live="polite">
+        <div class="wire-node" id="wireSourceNode">
+          <span class="wire-node-label">Source</span>
+          <small id="wireSourceState">Idle</small>
+        </div>
+        <div class="wire-track">
+          <div class="wire-line"></div>
+          <span id="wireTokenA" class="wire-token wire-token-a">A = gᵃ mod p</span>
+          <span id="wireTokenB" class="wire-token wire-token-b">B = gᵇ mod p</span>
+          <span id="wireStageNote" class="wire-stage-note">Ready for key exchange</span>
+        </div>
+        <div class="wire-node" id="wireDestNode">
+          <span class="wire-node-label">Destination</span>
+          <small id="wireDestState">Idle</small>
+        </div>
+      </div>
+
       <div class="dh-grid">
-        <article class="dh-card">
+        <article class="dh-card" id="srcDhCard">
           <h3>Source System</h3>
           <div class="kv-list">
             <div class="kv">
@@ -147,7 +249,7 @@
           </div>
         </article>
 
-        <article class="dh-card">
+        <article class="dh-card" id="dstDhCard">
           <h3>Destination System</h3>
           <div class="kv-list">
             <div class="kv">
@@ -168,7 +270,7 @@
     </section>
 
     <!-- Stage 2: Network Topology & Performance -->
-    <section class="panel" aria-label="Network Simulation and Performance">
+    <section id="networkPanel" class="panel" aria-label="Network Simulation and Performance">
       <div class="panel-header">
         <div>
           <span class="step-tag">03 / Packet Routing &amp; Performance</span>
@@ -250,7 +352,31 @@
 
   <div id="copyToast" class="toast" role="status" aria-live="polite">Copied to clipboard</div>
 
+  <!-- Mission Win/Lose Modal -->
+  <div id="resultModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span id="modalEyebrow" class="step-tag">Mission Report</span>
+          <h2 id="modalTitle">Channel Established</h2>
+        </div>
+        <button id="modalCloseBtn" class="btn-secondary btn-compact" type="button" aria-label="Close modal">&times;</button>
+      </div>
+      <div id="modalStars" class="modal-stars" aria-label="Stars earned">★★★</div>
+      <p id="modalSummary" class="modal-summary"></p>
+      <ul id="modalBreakdown" class="modal-breakdown"></ul>
+      <p id="modalHintBox" class="modal-hint hidden"></p>
+      <div class="modal-actions">
+        <button id="modalReplayBtn" class="btn-secondary" type="button">Replay Animation</button>
+        <button id="modalRetryBtn" class="btn-secondary" type="button">Retry</button>
+        <button id="modalNextBtn" class="btn-primary" type="button">Next Mission</button>
+      </div>
+    </div>
+  </div>
+
   <script src="/static/silk.js"></script>
+  <script src="/static/audio.js"></script>
   <script src="/static/app.js"></script>
+  <script src="/static/attacker.js"></script>
 </body>
 </html>
