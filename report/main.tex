@@ -1,0 +1,441 @@
+\documentclass[12pt,a4paper,twoside,openright]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{setspace}
+\usepackage{geometry}
+\usepackage{titling}
+\usepackage{parskip}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\geometry{left=1in,right=1in,top=1in,bottom=1in}
+
+% Document spacing and full paragraph justification
+\setstretch{1.2}
+\tolerance=1000
+\emergencystretch=2em
+\hfuzz=0.5pt
+
+% Ensure blank pages between chapters are completely plain/empty
+\makeatletter
+\def\cleardoublepage{\clearpage\if@twoside \ifodd\c@page\else
+    \hbox{}
+    \thispagestyle{empty}
+    \newpage
+    \if@twocolumn\hbox{}\newpage\fi\fi\fi}
+\makeatother
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    
+    \vspace*{2cm}
+
+    {\LARGE \textbf{SECURE CHANNEL: DIFFIE--HELLMAN KEY\\
+    EXCHANGE AND NETWORK TRAFFIC SIMULATOR}\par}
+
+    \vspace{1.5cm}
+
+{\large \textbf{MASTER OF TECHNOLOGY}\par}
+\vspace{0.3cm}
+
+{\normalsize IN\par}
+\vspace{0.3cm}
+
+{\large \textbf{NETWORK ENGINEERING}\par}
+    \vspace{1.5cm}
+
+    {\large BY\par}
+
+    \vspace{0.5cm}
+
+    {\Large \textbf{NAVANEETHA P JOSE}\par}
+
+    \vspace{0.2cm}
+
+    {\large TRV26ITNE15\par}
+
+    \vspace{1.8cm}
+
+    % Logo
+    \includegraphics[width=0.22\textwidth]{images.jpg}
+
+    \vfill
+
+    {\small \textbf{DEPARTMENT OF INFORMATION TECHNOLOGY}\par}
+    \vspace{0.2cm}
+    
+    {\small GOVERNMENT ENGINEERING COLLEGE, BARTON HILL,\par}
+    
+    {\small THIRUVANANTHAPURAM - 695035\par}
+    
+    {\small KERALA\par}
+
+    \vspace{0.5cm}
+
+\end{titlepage}
+
+\cleardoublepage
+\pagenumbering{roman}
+
+\begin{abstract}
+
+Confidentiality and integrity in distributed network communications depend on two tightly coupled layers: secure cryptographic key establishment and resilient packet delivery across unreliable links. This project presents \textbf{Secure Channel: The Game}, an interactive Python and web-based simulator that integrates Diffie--Hellman (DH) key exchange, SHA-256 key derivation, AES-256-GCM authenticated encryption, probabilistic packet-level network routing, and interactive adversary threat modeling. Using a FastAPI backend and a vanilla JavaScript frontend with animated SVG topology visualization, the system simulates key agreement across 64-bit, 256-bit, and 2048-bit RFC~3526 Group~14 safe primes, segments encrypted wire payloads (12-byte nonce, ciphertext, and 16-byte authentication tag) into configurable frames, and routes them across a 6-node mesh topology under Dijkstra shortest-path and balanced multi-path strategies with Automatic Repeat Request (ARQ) retransmission and mid-run node-down failover. An interactive five-level Mission Mode, an Adversary Lab featuring passive eavesdropping (Eve) and active Man-in-the-Middle (Mallory) key substitution, and a free-play Sandbox Mode allow users to observe how cryptographic strength and routing resilience interact. Empirical verification across all five campaign missions and a 30-seed link-loss sweep demonstrates 100\% packet delivery and AES-256-GCM tag verification under optimal routing and ARQ strategies, while confirming how unauthenticated key exchange and weak prime groups fail against active and passive adversaries.
+
+\end{abstract}
+
+\cleardoublepage
+\tableofcontents
+
+\cleardoublepage
+\pagenumbering{arabic}
+
+\chapter{Introduction}
+
+Modern networked applications transmit sensitive payloads over untrusted, lossy, and potentially hostile multi-hop topologies. Establishing an end-to-end encrypted channel requires communicating parties to agree on a shared secret over an observable medium using public-key protocols such as Diffie--Hellman (DH) key exchange, derive a symmetric session key, and protect transmitted frames with Authenticated Encryption with Associated Data (AEAD) such as AES-256-GCM. At the same time, network-layer impairments—including random link drops, localized trunk congestion, queuing jitter, and sudden router outages—directly affect whether the complete encrypted frame stream arrives intact for authentication tag verification at the receiver.
+
+In conventional networking and cryptography curricula, cryptographic key exchange and packet-level routing are often studied in isolation using static mathematical derivations or command-line tools. Learners rarely observe how a single dropped packet breaks AEAD decryption when retransmission is disabled, how 64-bit primes succumb to discrete-logarithm search while 256-bit and 2048-bit groups resist brute force, or how an unauthenticated Diffie--Hellman exchange allows a Man-in-the-Middle attacker to split a session into two independent keys.
+
+To bridge this gap, \textbf{Secure Channel: The Game (Diffie--Hellman \& Network Simulator)} provides a unified, self-contained simulation arena. Built on FastAPI and Python's \texttt{cryptography} library paired with a responsive SVG/Canvas web interface, the simulator animates public key exchange across the wire, packetizes real AES-256-GCM ciphertexts, visualizes hop-by-hop packet traversal, drop bursts, ARQ retries, and router outages, and embeds both progressive campaign missions and interactive adversary attacks.
+
+\cleardoublepage
+\chapter{Objectives}
+
+The primary objective of this project is to design and implement an interactive, verifiable cryptographic and network traffic simulator that demonstrates the end-to-end relationship between Diffie--Hellman key establishment, authenticated symmetric encryption, and fault-tolerant packet routing. Specifically, the project targets the following objectives:
+
+\begin{itemize}
+    \item \textbf{Multi-Group Diffie--Hellman Key Exchange:} Implement real modular exponentiation ($g^a \bmod p$, $g^b \bmod p$) across 64-bit educational, 256-bit standard, and 2048-bit RFC~3526 Group~14 safe primes, followed by big-endian SHA-256 key derivation to produce a 256-bit AES session key.
+    \item \textbf{Authenticated Encryption Pipeline:} Encrypt UTF-8 plaintexts using AES-256-GCM with a 12-byte random nonce and 16-byte authentication tag, packetize the resulting wire payload into configurable frames (8--128~bytes), and verify end-to-end reassembly and tag validation at the destination.
+    \item \textbf{Probabilistic Multi-Hop Routing \& Failover:} Model a 6-node mesh topology (\texttt{Source}, \texttt{R1}--\texttt{R4}, \texttt{Destination}) supporting Dijkstra minimum-latency shortest-path routing, balanced multi-path routing, per-hop $\pm 20\%$ latency jitter, per-link loss overrides, mid-run router outages, and ARQ retransmission up to 4 attempts per packet.
+    \item \textbf{Gamified Campaign & Adversary Lab:} Provide a 5-mission escalating campaign (\texttt{L1}--\texttt{L5}) with persistent star ratings in browser \texttt{localStorage}, a Sandbox mode for open parameter tuning, and an Attacker Mode demonstrating passive discrete-logarithm attacks (Eve) and active Man-in-the-Middle key substitution (Mallory).
+    \item \textbf{Automated Integration Verification:} Validate cryptographic correctness, deterministic seeded simulation, mid-run node failover, MITM failure detection, and mission solvability through an automated assert-based test suite.
+\end{itemize}
+
+\cleardoublepage
+\chapter{Problem Statement}
+
+Understanding secure network communication requires grasping how cryptographic guarantees interact with transport-layer unreliability and active wire threats. Existing educational demos and standalone packet sniffers exhibit several key limitations:
+
+\begin{itemize}
+    \item \textbf{Disconnected Crypto and Network Views:} Cryptography exercises typically compute shared secrets in memory without modeling packet segmentation, queuing jitter, link loss, or router failures, obscuring how a single missing byte invalidates an AES-GCM authentication tag.
+    \item \textbf{Abstract Threat Models:} Passive eavesdropping and active Man-in-the-Middle (MITM) attacks are frequently taught via static textbook diagrams rather than live, manipulable handshakes where users can observe public-key substitution cause shared-secret divergence.
+    \item \textbf{Lack of Reproducible Failure Scenarios:} Demonstrating asymmetric trunk congestion or mid-transmission router outages in physical labs requires complex hardware setup and produces non-deterministic timings, making repeatable benchmarking difficult.
+    \item \textbf{Limited Visual Feedback:} Command-line simulations provide raw hex dumps without real-time visual feedback of key exchange tokens on the wire, hop-by-hop packet motion, dropped-packet bursts, or dynamic route failover.
+\end{itemize}
+
+This project addresses these gaps by combining exact Python cryptographic primitives and a seeded probabilistic network simulator behind a FastAPI REST interface with an interactive, animated web arena.
+
+\cleardoublepage
+\chapter{Methodology}
+
+The methodology of \textbf{Secure Channel: The Game} follows a structured pipeline from cryptographic key agreement through packetized network delivery and threat evaluation, as illustrated in Figure~\ref{fig:data_flow}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{data_flow.png}
+\caption{End-to-End Cryptographic Handshake, Packet Transmission, and Threat Pipeline}
+\label{fig:data_flow}
+\end{figure}
+
+\subsection{Diffie--Hellman Key Exchange and Key Derivation}
+
+Each simulation begins by selecting one of three verified safe primes $p$ (where $(p-1)/2$ is also prime) with generator $g = 2$:
+\begin{itemize}
+    \item \textbf{64-bit Educational Safe Prime:} $p = 18446744073709550147$ (vulnerable to baby-step giant-step discrete-log search in $O(2^{32})$ steps).
+    \item \textbf{256-bit Standard Safe Prime:} A 256-bit safe prime providing $O(2^{128})$ classical discrete-log resistance.
+    \item \textbf{2048-bit RFC~3526 Group~14:} Standard 2048-bit MODP safe prime recommended for production key exchange.
+\end{itemize}
+
+Source (Alice) and Destination (Bob) sample private exponents $a, b \in [2, p-2]$ and exchange public values $A = g^a \bmod p$ and $B = g^b \bmod p$. Both parties compute the shared secret $S = B^a \bmod p = A^b \bmod p$. To obtain a uniform 256-bit symmetric key, $S$ is encoded in big-endian byte form of length $\lceil \log_2(p)/8 \rceil$ and hashed via SHA-256:
+\begin{equation}
+K_{\text{AES}} = \text{SHA-256}\big(\text{to\_bytes}(S)\big)
+\end{equation}
+
+\subsection{AES-256-GCM Authenticated Encryption and Wire Framing}
+
+The UTF-8 plaintext message $P$ is encrypted using AES-256-GCM with a 12-byte nonce $N$ and empty associated data, producing ciphertext plus a 16-byte GMAC authentication tag. The transmitted wire payload is the concatenation $W = N \,\|\, C_{\text{tag}}$, yielding a total wire size of $|P| + 28$~bytes. The wire payload is partitioned into sequential chunks of size $s \in [8, 128]$~bytes (default 24~bytes in Sandbox mode) with sequence numbers $1 \dots N_{\text{pkts}}$.
+
+\subsection{6-Node Topology, Routing, and Failure Modeling}
+
+The network layer models a fixed 6-node topology (\texttt{Source}, \texttt{R1}, \texttt{R2}, \texttt{R3}, \texttt{R4}, \texttt{Destination}) with eight bidirectional links, each characterized by a base propagation latency (in ms) and a base loss weight $w \in [0.6, 1.0]$ (Figure~\ref{fig:topology}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{network_topology.png}
+\caption{6-Node Network Topology Showing Dijkstra Shortest Path (27~ms) and Multi-Path Failover Links}
+\label{fig:topology}
+\end{figure}
+
+Two routing modes are supported:
+\begin{itemize}
+    \item \textbf{Shortest Path (Dijkstra):} Computes the minimum-latency path $\texttt{Source} \rightarrow \texttt{R1} \rightarrow \texttt{R3} \rightarrow \texttt{Destination}$ with a base latency of $8 + 10 + 9 = 27.0\text{ ms}$.
+    \item \textbf{Balanced Multi-Path:} Randomly distributes transmissions across four candidate loop-free paths (\texttt{S--R1--R3--D} at 27~ms, \texttt{S--R2--R4--D} at 33~ms, \texttt{S--R1--R2--R4--D} at 35~ms, and \texttt{S--R1--R3--R4--D} at 35~ms).
+\end{itemize}
+
+On every traversed hop $(u, v)$, queuing variance is modeled by multiplying base latency by a uniform random factor in $[0.8, 1.2]$ ($\pm 20\%$ jitter). If link $(u, v)$ has an explicit override in \texttt{link\_loss\_overrides}, that probability (clamped to $[0.0, 0.95]$) applies; otherwise the effective drop probability is $\min(0.95, \max(0.0, p_{\text{loss}} \cdot w_{uv}))$. When \texttt{node\_down} is configured (as in Mission~L4, where \texttt{R3} fails after packet~\#1), any hop touching an offline node fails with reason \texttt{node\_down}. With ARQ enabled (\texttt{retransmit=True}), packets retry up to 4 attempts, and in multi-path mode any discovered downed node is excluded from subsequent candidate paths.
+
+\subsection{Campaign Missions and Adversary Modeling}
+
+Five escalating campaign missions (\texttt{L1}--\texttt{L5}) and two adversary scenarios (\texttt{A1}--\texttt{A2}) are defined declaratively in \texttt{levels.json}:
+\begin{enumerate}
+    \item \textbf{L1 · Clean Wire:} 0\% loss; requires $\ge 256$-bit DH and avg latency $\le 35\text{ ms}$ (2048-bit + Shortest Path for 3 stars).
+    \item \textbf{L2 · Static on the Line:} 15\% uniform link loss; requires ARQ and larger frames to keep avg latency $\le 65\text{ ms}$.
+    \item \textbf{L3 · Congested Trunk:} 5\% base loss with 75\% loss override on \texttt{R1--R3}; requires Multi-Path + ARQ with retransmissions $\le 4$.
+    \item \textbf{L4 · Router Outage:} 6\% base loss with \texttt{R3} going offline after packet~\#1; requires Multi-Path failover + ARQ.
+    \item \textbf{L5 · Zero Margin:} 20\% base loss, 60\% loss on \texttt{R1--R3}, 15\% on \texttt{R2--R4}, avg latency $\le 58\text{ ms}$, and retransmissions $\le 3$.
+    \item \textbf{A1 · Eve (Passive Eavesdropper):} Taps public $(p, g, A, B)$ and animates a simulated discrete-log search showing 64-bit compromise versus 256/2048-bit infeasibility.
+    \item \textbf{A2 · Mallory (Active MITM):} Sets \texttt{mitm\_intercept=True}, substituting Mallory's public key $M = g^m \bmod p$ for both $A$ and $B$. Source derives $M^a \bmod p$ while Destination derives $M^b \bmod p$, causing shared-secret mismatch and AES-256-GCM verification failure.
+\end{enumerate}
+
+\cleardoublepage
+\chapter{Architecture}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{system_architecture.png}
+\caption{Layered System Architecture of the Diffie--Hellman & Network Simulator}
+\label{fig:sys_arch}
+\end{figure}
+
+\section{System Architecture Explanation}
+
+The simulator follows a clean four-layer client--server architecture (Figure~\ref{fig:sys_arch}) separating interactive visualization, HTTP API validation, deterministic cryptographic/network simulation, and campaign configuration.
+
+\subsection{Presentation and Interaction Layer}
+
+The frontend is implemented in vanilla HTML5, CSS3, and modular ES6 JavaScript (\texttt{index.html}, \texttt{style.css}, \texttt{app.js}, \texttt{attacker.js}, \texttt{silk.js}, \texttt{audio.js}) without heavy external frontend frameworks. It provides:
+\begin{itemize}
+    \item \textbf{Verlet Silk Hero (\texttt{silk.js}):} An interactive physics cloth header rendered on an HTML5 \texttt{<canvas>} that reacts to cursor movement.
+    \item \textbf{Mission Mode & Campaign Grid:} Displays the 5-level selector, live objective card, star-rating scoreboard persisted in \texttt{localStorage}, and post-run breakdown modal.
+    \item \textbf{2D Blueprint Arena & SVG Topology:} Animates Diffie--Hellman public-key tokens ($A$ and $B$) moving between Alice and Bob, followed by packet sprites traversing router hops, bursting on drops, bouncing on ARQ retries, and visually marking offline nodes.
+    \item \textbf{Adversary Lab (\texttt{attacker.js}):} Provides dedicated interactive consoles for Eve's brute-force complexity simulator and Mallory's active MITM key-swap visualization.
+    \item \textbf{WebAudio SFX (\texttt{audio.js}):} Synthesizes subtle audio cues for key exchange, packet hops, verification success, and attack alerts with a mute toggle and \texttt{prefers-reduced-motion} support.
+\end{itemize}
+
+\subsection{API and Orchestration Layer}
+
+The backend (\texttt{app.py}) uses \textbf{FastAPI} and \textbf{Pydantic} (\texttt{SimulationRequest}, \texttt{NodeDownEvent}) served via Uvicorn on \texttt{http://127.0.0.1:8000}. It exposes four routes:
+\begin{itemize}
+    \item \texttt{GET /} and \texttt{/static/*}: Serves the web interface and static assets.
+    \item \texttt{GET /api/health}: Returns \texttt{\{"status": "ok"\}} for readiness checks.
+    \item \texttt{GET /api/levels}: Loads and serves the mission and attacker definitions from \texttt{levels.json}.
+    \item \texttt{POST /api/simulate}: Orchestrates the full DH handshake, AES-256-GCM encryption, packetized network routing, and destination decryption check, returning a structured JSON payload containing \texttt{key\_exchange}, \texttt{encryption}, \texttt{topology}, \texttt{packets}, \texttt{metrics}, and \texttt{decryption}.
+\end{itemize}
+
+\subsection{Core Simulation Engines}
+
+\begin{itemize}
+    \item \textbf{Cryptographic Engine (\texttt{crypto.py}):} Encapsulates \texttt{DH\_GROUPS}, \texttt{run\_diffie\_hellman()}, \texttt{derive\_aes\_key()}, \texttt{encrypt\_message()}, and \texttt{decrypt\_message()} using \texttt{AESGCM} from the \texttt{cryptography} library and \texttt{secrets}/\texttt{random.Random(seed)}.
+    \item \textbf{Network Routing Engine (\texttt{network.py}):} Implements \texttt{TOPOLOGY}, \texttt{ROUTING\_PATHS}, \texttt{shortest\_path()} (heap-based Dijkstra), \texttt{\_traverse\_once()}, and \texttt{simulate\_transmission()}, returning per-packet \texttt{PacketRecord} traces (including full \texttt{attempt\_trace}) and aggregate \texttt{NetworkMetrics}.
+\end{itemize}
+
+\subsection{Configuration, Persistence, and Verification Layer}
+
+Campaign rules, seeds, loss overrides, and star thresholds are stored in \texttt{levels.json}; user progression is stored in browser \texttt{localStorage} under \texttt{dh\_game\_progress\_v1}; and automated integration validation is provided by \texttt{test\_simulator.py}.
+
+\cleardoublepage
+\chapter{Implementation}
+
+The simulator is implemented in Python~3 and vanilla JavaScript across compact, single-responsibility modules. Key implementation details are summarized below.
+
+\subsection{Cryptographic Engine (\texttt{crypto.py})}
+
+\begin{itemize}
+    \item \textbf{Safe Primes & Exponents:} \texttt{DH\_GROUPS} defines 64-bit, 256-bit, and 2048-bit RFC~3526 Group~14 primes with $g = 2$. \texttt{\_rand\_exponent()} draws exponents in $[2, p-2]$ using \texttt{secrets.randbelow} in non-seeded mode or \texttt{random.Random(seed)} for deterministic mission replays.
+    \item \textbf{Optional MITM Key Swap:} When \texttt{mitm\_intercept=True}, \texttt{run\_diffie\_hellman()} generates Mallory's private exponent $m$ and public key $M = g^m \bmod p$ (ensuring $M \ne A$ and $M \ne B$), then evaluates Source's secret as $M^a \bmod p$ and Destination's secret as $M^b \bmod p$. Consequently, \texttt{secrets\_match} becomes \texttt{False} and \texttt{dest\_aes\_key\_hex} diverges from \texttt{aes\_key\_hex}.
+    \item \textbf{AEAD Encryption & Decryption:} \texttt{encrypt\_message()} generates a 12-byte nonce and encrypts the UTF-8 plaintext via \texttt{AESGCM(aes\_key).encrypt()}. \texttt{decrypt\_message()} catches tag-verification exceptions and returns a clean authentication failure state whenever a packet is missing or keys mismatch.
+\end{itemize}
+
+\subsection{Network Routing Engine (\texttt{network.py})}
+
+\begin{itemize}
+    \item \textbf{Dijkstra Shortest Path:} \texttt{shortest\_path()} uses Python's \texttt{heapq} priority queue over edge latencies in \texttt{TOPOLOGY}, returning \texttt{["Source", "R1", "R3", "Destination"]}.
+    \item \textbf{Packetization & ARQ Loop:} \texttt{simulate\_transmission()} splits the encrypted wire payload into chunks of \texttt{packet\_size} bytes and runs up to \texttt{max\_attempts = 4} attempts when \texttt{retransmit=True} (or 1 attempt otherwise). Each attempt records route, per-hop latency, drop edge, and drop reason (\texttt{link\_loss} or \texttt{node\_down}) inside \texttt{attempt\_trace}.
+    \item \textbf{Dynamic Node-Down Failover:} When a packet encounters a downed node (e.g., \texttt{R3} after packet~\#1), the failed node is added to \texttt{discovered\_down\_nodes}. In \texttt{multipath} mode, \texttt{simulate\_transmission()} filters \texttt{ROUTING\_PATHS} to exclude paths containing discovered offline nodes, automatically steering retransmissions onto \texttt{Source -> R2 -> R4 -> Destination}.
+\end{itemize}
+
+\subsection{FastAPI Backend (\texttt{app.py})}
+
+Input bounds are enforced via Pydantic: message length $1\text{--}1000$ characters, DH group in \texttt{\{"64", "256", "2048"\}}, packet size $8\text{--}128$~bytes, loss probability $0.0\text{--}0.45$, and routing mode in \texttt{\{"shortest", "multipath"\}}. In \texttt{/api/simulate}, the server only attempts decryption if all \texttt{total\_packets} chunks arrive at the destination; otherwise it reports the exact missing packet count alongside an AES-GCM verification failure.
+
+\subsection{Interactive Frontend (\texttt{static/})}
+
+\begin{itemize}
+    \item \textbf{Mission, Attacker, and Sandbox Modes (\texttt{app.js}):} Switching modes dynamically locks or unlocks controls per mission rules, displays live PDR, average latency, retransmissions, and star targets on the HUD, and replays the exact \texttt{attempt\_trace} returned by the backend.
+    \item \textbf{Adversary Lab (\texttt{attacker.js}):} Eve's console calls \texttt{/api/simulate} to capture real public values $(p, g, A, B)$ and animates a discrete-logarithm progress bar with complexity estimates ($O(2^{32})$ BSGS for 64-bit vs.\ $O(2^{128})$ and $O(2^{1024})$/GNFS for 256/2048-bit). Mallory's console contrasts a normal handshake against \texttt{mitm\_intercept=True}, displaying Alice's, Bob's, and Mallory's divergent keys side by side.
+\end{itemize}
+
+\subsection{Automated Verification Suite (\texttt{test\_simulator.py})}
+
+An 8-part assert-based verification suite tests: (1) DH secret agreement and AES-256-GCM roundtrip across 64/256/2048-bit groups; (2) Dijkstra shortest path and lossless packetized decryption; (3) 100\% loss clean failure; (4) FastAPI \texttt{GET /} and \texttt{POST /api/simulate} integration; (5) seeded RNG reproducibility and per-link loss override; (6) mid-run \texttt{R3} outage showing shortest-path failure vs.\ multi-path + ARQ survival; (7) MITM secret mismatch and GCM failure; and (8) \texttt{/api/levels} solvability across all 5 missions.
+
+\cleardoublepage
+\chapter{Output and Analytics Layer}
+\section{Output and Analysis}
+
+This chapter presents empirical measurements collected directly from the simulator's cryptographic and network engines (\texttt{crypto.py}, \texttt{network.py}, and \texttt{levels.json}), as well as live captures from the running web application.
+
+\subsection{Cryptographic Execution Overhead}
+
+Averaged over 20 seeded runs per group, full Diffie--Hellman key generation, SHA-256 KDF, AES-256-GCM encryption, and decryption complete in sub-millisecond time for 64-bit and 256-bit groups, and ~71.8~ms for 2048-bit RFC~3526 Group~14 modular exponentiation (Table~\ref{tab:dh_timing}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|l|l|l|}
+\hline
+\textbf{DH Prime Group} & \textbf{Modulus Size} & \textbf{Mean DH + AES Time} & \textbf{Brute-Force Resistance} \\
+\hline
+64-bit Educational & 64 bits & 0.062 ms & Weak ($O(2^{32})$ BSGS) \\
+\hline
+256-bit Standard & 256 bits & 0.401 ms & Strong ($O(2^{128})$ steps) \\
+\hline
+2048-bit RFC~3526 Group~14 & 2048 bits & 71.802 ms & Standard ($O(2^{1024})$ / GNFS) \\
+\hline
+\end{tabular}
+\caption{Measured Diffie--Hellman + AES-256-GCM Roundtrip Timing (20-Run Mean)}
+\label{tab:dh_timing}
+\end{table}
+
+\subsection{Campaign Mission Performance (Default vs.\ Optimal Strategy)}
+
+Each mission in \texttt{levels.json} starts with a suboptimal default configuration that illustrates a specific cryptographic or networking failure mode. Table~\ref{tab:missions} and Figure~\ref{fig:mission_chart} compare the seeded default runs against the optimal player configurations.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|l|l|l|l|l|l|}
+\hline
+\textbf{Mission} & \textbf{Default PDR} & \textbf{Optimal Config} & \textbf{Wire (B)} & \textbf{Opt. PDR} & \textbf{Avg Latency} & \textbf{Retx} \\
+\hline
+L1: Clean Wire & 100.0\% & 2048b, 64B, Shortest, No ARQ & 71 B & 100.0\% & 26.61 ms & 0 \\
+\hline
+L2: Static on the Line & 83.3\% & 2048b, 64B, Shortest, ARQ & 83 B & 100.0\% & 39.85 ms & 1 \\
+\hline
+L3: Congested Trunk & 25.0\% & 2048b, 64B, Multi-Path, ARQ & 89 B & 100.0\% & 39.69 ms & 1 \\
+\hline
+L4: Router Outage & 25.0\% & 2048b, 32B, Multi-Path, ARQ & 89 B & 100.0\% & 37.04 ms & 1 \\
+\hline
+L5: Zero Margin & 33.3\% & 2048b, 64B, Multi-Path, ARQ & 96 B & 100.0\% & 41.59 ms & 1 \\
+\hline
+\end{tabular}
+\caption{Empirical Performance Comparison Across Missions L1--L5 (Seeded Runs)}
+\label{tab:missions}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{mission_performance_chart.png}
+\caption{Packet Delivery Rate and Average Latency Across Missions L1--L5 (Default vs.\ Optimal Strategy)}
+\label{fig:mission_chart}
+\end{figure}
+
+In \texttt{L1}, switching from 64-bit multi-path to 2048-bit shortest path cuts average latency from 33.30~ms to 26.61~ms while upgrading cryptographic strength. In \texttt{L2}--\texttt{L5}, default configurations lose 16.7\%--75.0\% of packets, causing AES-256-GCM tag verification to fail; enabling ARQ, maximizing frame size (reducing packet exposure count to 2--3 frames), and selecting Multi-Path on \texttt{L3}--\texttt{L5} achieves 100.0\% delivery and verified decryption with only 1 retransmission per mission.
+
+\subsection{Link-Loss Sensitivity Sweep (0\%--40\%)}
+
+To evaluate routing resilience across uniform link degradation, a 30-seed Monte Carlo sweep was executed from 0\% to 40\% base link loss using a 58-byte plaintext (86-byte wire payload, 24-byte frames). As shown in Figure~\ref{fig:loss_sweep}:
+\begin{itemize}
+    \item Without ARQ, shortest-path PDR declines sharply from 100.0\% (0\% loss) to 62.5\% (15\% loss) and 28.33\% (40\% loss). Because AES-256-GCM requires all packets for tag validation, unrecovered packet drops yield 0\% message decryption success.
+    \item With ARQ enabled (up to 4 tries), shortest-path PDR remains above 98.33\% up to 15\% uniform loss and 70.0\% at 40\% loss, at the cost of increased average latency from 26.97~ms to 46.25~ms due to retry roundtrips.
+    \item Under purely \textit{uniform} link loss, Multi-Path exhibits slightly higher latency (32.58--50.89~ms) and marginally lower extreme-loss PDR (55.83\% at 40\% loss) because two of its four candidate paths traverse 4 hops instead of 3. However, under \textit{asymmetric} trunk congestion (\texttt{L3}) and \textit{mid-run router outages} (\texttt{L4}), Multi-Path is essential to bypass failed or degraded links.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{routing_loss_sweep_chart.png}
+\caption{30-Seed Mean PDR and Average Latency Across 0\%--40\% Uniform Link Loss}
+\label{fig:loss_sweep}
+\end{figure}
+
+\section{System Output Screenshots}
+
+This section presents live screenshots captured from the running \textbf{Secure Channel: The Game} web application served at \texttt{http://127.0.0.1:8000}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.45\textheight,keepaspectratio]{ui_mission_clean.png}
+    \caption{Mission Mode Arena (L1: Clean Wire) Displaying Diffie--Hellman Key Exchange, 2D Network Topology, and HUD Metrics}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.45\textheight,keepaspectratio]{ui_level_select.png}
+    \caption{Campaign Level Select Grid Showing the Five Escalating Missions and Persistent Star Ratings}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.45\textheight,keepaspectratio]{ui_mission_outage.png}
+    \caption{Mission L4 (Router Outage) Multi-Path Failover Around Offline Router R3 with ARQ Verification}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.45\textheight,keepaspectratio]{ui_attacker_eve.png}
+    \caption{Attacker Mode (A1: Eve) Demonstrating Passive Wire Capture and Simulated Brute-Force Compromise of 64-bit DH}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.45\textheight,keepaspectratio]{ui_attacker_mallory.png}
+    \caption{Attacker Mode (A2: Mallory) Demonstrating Active MITM Key Substitution, Secret Divergence, and AES-256-GCM Failure}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.45\textheight,keepaspectratio]{ui_sandbox_details.png}
+    \caption{Sandbox Mode & Inspector View Showing Cryptographic Hex Values, Derived AES-256 Key, and Packet Route Trace}
+\end{figure}
+
+\cleardoublepage
+\chapter{Conclusion}
+
+\textbf{Secure Channel: The Game} successfully integrates Diffie--Hellman key exchange, SHA-256 key derivation, AES-256-GCM authenticated encryption, probabilistic packet-level network routing, and interactive adversary threat modeling into a cohesive web-based simulator. By coupling real Python cryptographic primitives with a 6-node multi-path topology, ARQ retransmission, link-loss overrides, and mid-run node-down failover, the platform makes abstract network security principles immediately observable and quantitatively measurable.
+
+Empirical evaluation verified all eight automated integration checks in \texttt{test\_simulator.py} and demonstrated 100\% packet delivery and AES-256-GCM verification across all five campaign missions (\texttt{L1}--\texttt{L5}) when matching routing strategy, frame size, and ARQ recovery to link conditions. Furthermore, the Adversary Lab clearly illustrates why 256-bit and 2048-bit safe primes resist passive brute-force search and why authenticated key exchange is indispensable to defend against Man-in-the-Middle substitution.
+
+\cleardoublepage
+\begin{thebibliography}{99}
+
+\bibitem{ref1}
+W. Diffie and M. E. Hellman,
+``New Directions in Cryptography,''
+\textit{IEEE Transactions on Information Theory},
+vol.~22, no.~6, pp.~644--654, Nov. 1976.
+
+\bibitem{ref2}
+T. Kivinen and M. Kojo,
+``More Modular Exponential (MODP) Diffie-Hellman Groups for Internet Key Exchange (IKE),''
+\textit{RFC 3526, Internet Engineering Task Force (IETF)},
+May 2003.
+
+\bibitem{ref3}
+D. McGrew and J. Viega,
+``The Galois/Counter Mode of Operation (GCM),''
+\textit{NIST Special Publication 800-38D},
+Nov. 2007.
+
+\bibitem{ref4}
+E. W. Dijkstra,
+``A Note on Two Problems in Connexion with Graphs,''
+\textit{Numerische Mathematik},
+vol.~1, pp.~269--271, 1959.
+
+\bibitem{ref5}
+National Institute of Standards and Technology (NIST),
+``Secure Hash Standard (SHS),''
+\textit{FIPS PUB 180-4},
+Aug. 2015.
+
+\bibitem{ref6}
+J. Rescorla,
+``The Transport Layer Security (TLS) Protocol Version 1.3,''
+\textit{RFC 8446, Internet Engineering Task Force (IETF)},
+Aug. 2018.
+
+\end{thebibliography}
+\end{document}

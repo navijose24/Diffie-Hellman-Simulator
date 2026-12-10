@@ -34,7 +34,7 @@
         (l) => `
       <button
         type="button"
-        class="mode-pill ${l.role === "eve" ? "mode-navy" : "mode-orange"} ${l.role === activeRole ? "active" : ""}"
+        class="mode-tab ${l.role === activeRole ? "active" : ""}"
         data-role="${l.role}"
       >${l.subtitle}</button>`
       )
@@ -87,7 +87,7 @@
             </div>
           </div>
           <div>
-            <button id="eveAttackBtn" class="toy-btn toy-btn-coral btn-sm" type="button">
+            <button id="eveAttackBtn" class="btn-primary" type="button">
               Capture Wire &amp; Brute-Force
             </button>
           </div>
@@ -152,8 +152,8 @@
           group === "64"
             ? "O(2^32) BSGS steps — feasible in educational attack range"
             : group === "256"
-              ? "O(2^128) steps — astronomically infeasible"
-              : "O(2^1024) / GNFS — computationally infeasible";
+            ? "O(2^128) steps — astronomically infeasible"
+            : "O(2^1024) / GNFS — computationally infeasible";
 
         const lines = [
           `[+] Tapped public wire (${kx.group_label})`,
@@ -234,11 +234,11 @@
             Compare an unattacked handshake against Mallory substituting her own public key
             <strong>M</strong> for both <strong>A</strong> and <strong>B</strong>.
           </p>
-          <div style="display:flex; flex-wrap:wrap; gap:0.55rem;">
-            <button id="mitmNormalBtn" class="toy-btn toy-btn-blue btn-sm" type="button">
+          <div class="hero-cta-row" style="justify-content: flex-start;">
+            <button id="mitmNormalBtn" class="btn-secondary" type="button">
               Run Normal Handshake
             </button>
-            <button id="mitmSwapBtn" class="toy-btn toy-btn-coral btn-sm" type="button">
+            <button id="mitmSwapBtn" class="btn-primary" type="button">
               Intercept &amp; Swap Keys (MITM)
             </button>
           </div>

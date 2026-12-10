@@ -186,18 +186,18 @@
   }
 
   function shadeColor(lightFactor) {
-    // Palette blend: shadow #b6ab9c (182,171,156) -> base #ece6de (236,230,222) -> sheen #fdfefe / #b9c5cf
+    // Palette blend: shadow #0b0f1a (11,15,26) -> base #131b2e (19,27,46) -> sheen #00f0ff (0,240,255)
     if (lightFactor < 0.5) {
       const k = lightFactor * 2;
-      const r = Math.round(lerp(196, 236, k));
-      const g = Math.round(lerp(185, 230, k));
-      const b = Math.round(lerp(172, 222, k));
+      const r = Math.round(lerp(11, 19, k));
+      const g = Math.round(lerp(15, 27, k));
+      const b = Math.round(lerp(26, 46, k));
       return `rgb(${r}, ${g}, ${b})`;
     }
     const k = (lightFactor - 0.5) * 2;
-    const r = Math.round(lerp(236, 245, k));
-    const g = Math.round(lerp(230, 248, k));
-    const b = Math.round(lerp(222, 250, k));
+    const r = Math.round(lerp(19, 26, k));
+    const g = Math.round(lerp(27, 68, k));
+    const b = Math.round(lerp(46, 98, k));
     return `rgb(${r}, ${g}, ${b})`;
   }
 
@@ -250,7 +250,7 @@
       if (!p.pinned) continue;
       ctx.beginPath();
       ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
-      ctx.fillStyle = "#1f1f1f";
+      ctx.fillStyle = "#00f0ff";
       ctx.fill();
     }
   }

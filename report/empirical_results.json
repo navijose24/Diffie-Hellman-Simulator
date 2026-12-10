@@ -1,0 +1,185 @@
+{
+  "missions": [
+    {
+      "id": "L1",
+      "title": "Clean Wire",
+      "def_pdr": 100.0,
+      "def_lat": 33.3,
+      "def_retx": 0,
+      "opt_pdr": 100.0,
+      "opt_lat": 26.61,
+      "opt_retx": 0,
+      "opt_pkts": 2,
+      "opt_wire": 71,
+      "opt_verified": true,
+      "opt_group": "2048",
+      "opt_pkt": 64,
+      "opt_route": "shortest",
+      "opt_arq": false
+    },
+    {
+      "id": "L2",
+      "title": "Static on the Line",
+      "def_pdr": 83.3,
+      "def_lat": 25.91,
+      "def_retx": 0,
+      "opt_pdr": 100.0,
+      "opt_lat": 39.85,
+      "opt_retx": 1,
+      "opt_pkts": 2,
+      "opt_wire": 83,
+      "opt_verified": true,
+      "opt_group": "2048",
+      "opt_pkt": 64,
+      "opt_route": "shortest",
+      "opt_arq": true
+    },
+    {
+      "id": "L3",
+      "title": "Congested Trunk",
+      "def_pdr": 25.0,
+      "def_lat": 26.72,
+      "def_retx": 0,
+      "opt_pdr": 100.0,
+      "opt_lat": 39.69,
+      "opt_retx": 1,
+      "opt_pkts": 2,
+      "opt_wire": 89,
+      "opt_verified": true,
+      "opt_group": "2048",
+      "opt_pkt": 64,
+      "opt_route": "multipath",
+      "opt_arq": true
+    },
+    {
+      "id": "L4",
+      "title": "Router Outage",
+      "def_pdr": 25.0,
+      "def_lat": 24.04,
+      "def_retx": 0,
+      "opt_pdr": 100.0,
+      "opt_lat": 37.04,
+      "opt_retx": 1,
+      "opt_pkts": 3,
+      "opt_wire": 89,
+      "opt_verified": true,
+      "opt_group": "2048",
+      "opt_pkt": 32,
+      "opt_route": "multipath",
+      "opt_arq": true
+    },
+    {
+      "id": "L5",
+      "title": "Zero Margin",
+      "def_pdr": 33.3,
+      "def_lat": 27.71,
+      "def_retx": 0,
+      "opt_pdr": 100.0,
+      "opt_lat": 41.59,
+      "opt_retx": 1,
+      "opt_pkts": 2,
+      "opt_wire": 96,
+      "opt_verified": true,
+      "opt_group": "2048",
+      "opt_pkt": 64,
+      "opt_route": "multipath",
+      "opt_arq": true
+    }
+  ],
+  "dh_timings_ms": {
+    "64": 0.062,
+    "256": 0.401,
+    "2048": 71.802
+  },
+  "loss_levels_pct": [
+    0,
+    5,
+    10,
+    15,
+    20,
+    25,
+    30,
+    35,
+    40
+  ],
+  "sweep": {
+    "short_noarq": {
+      "pdr": [
+        100.0,
+        85.0,
+        74.17,
+        62.5,
+        55.83,
+        48.33,
+        40.0,
+        32.5,
+        28.33
+      ],
+      "lat": [
+        26.97,
+        26.9,
+        27.04,
+        27.08,
+        26.97,
+        26.95,
+        27.18,
+        26.87,
+        26.98
+      ]
+    },
+    "short_arq": {
+      "pdr": [
+        100.0,
+        100.0,
+        99.17,
+        98.33,
+        95.0,
+        92.5,
+        85.0,
+        76.67,
+        70.0
+      ],
+      "lat": [
+        26.97,
+        30.02,
+        31.9,
+        35.65,
+        38.38,
+        40.38,
+        42.58,
+        45.26,
+        46.25
+      ]
+    },
+    "multi_arq": {
+      "pdr": [
+        100.0,
+        100.0,
+        99.17,
+        96.67,
+        90.83,
+        83.33,
+        79.17,
+        66.67,
+        55.83
+      ],
+      "lat": [
+        32.58,
+        36.46,
+        39.34,
+        44.2,
+        50.36,
+        49.67,
+        49.92,
+        50.21,
+        50.89
+      ]
+    }
+  },
+  "shortest_path": [
+    "Source",
+    "R1",
+    "R3",
+    "Destination"
+  ]
+}
