@@ -1,353 +1,685 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Diffie-Hellman Secure Channel &amp; Network Simulator</title>
+  <title>Secure Channel: The Game — Diffie-Hellman Network Simulator</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
-    rel="stylesheet"
-  />
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Nunito:wght@500;600;700;800&display=swap"
+    rel="stylesheet" />
   <link rel="stylesheet" href="/static/style.css" />
 </head>
+
 <body>
   <!-- Silk Hero Section: hangs like cloth and cursor pulls it -->
   <header class="silk-hero" id="silkHero">
     <canvas id="silkCanvas" aria-hidden="true"></canvas>
-
-    <div class="hero-content">
-      <p class="eyebrow">Cryptographic Key Exchange &amp; Network Traffic Mini-Game</p>
-      <h1 class="hero-title">Secure Channel<br /><em>The Game</em></h1>
-      <p class="hero-subtitle">
-        Establish a shared secret over an untrusted network, outsmart packet loss and node outages,
-        test attacker threats, and verify AES-256-GCM integrity.
-      </p>
-      <div class="hero-actions">
-        <div class="hero-cta-row">
-          <a href="#simulator" id="heroPlayBtn" class="btn-primary">Play Missions</a>
-          <a href="#simulator" id="heroSandboxBtn" class="btn-secondary">Open Sandbox</a>
+    <div class="game-shell" id="simulator">
+      <!-- Top Game Header -->
+      <header class="game-header">
+        <div class="brand-group">
+          <div class="brand-lock" aria-hidden="true">
+            <svg viewBox="0 0 36 36" width="34" height="34">
+              <path d="M11 16V11.5C11 7.9 14.1 5 18 5C21.9 5 25 7.9 25 11.5V16" fill="none" stroke="#334155"
+                stroke-width="3.6" stroke-linecap="round" />
+              <rect x="6" y="15" width="24" height="17" rx="5" fill="#f7b731" stroke="#92400e" stroke-width="2.2" />
+              <rect x="6" y="25" width="24" height="7" rx="4" fill="#e58e26" opacity="0.55" />
+              <circle cx="18" cy="22" r="2.6" fill="#451a03" />
+              <rect x="16.7" y="22.5" width="2.6" height="4.5" rx="1" fill="#451a03" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="game-title">SECURE CHANNEL: THE GAME</h1>
+            <p class="game-tagline">Diffie-Hellman Key Exchange &amp; AES-256-GCM Packet Arena</p>
+          </div>
         </div>
-        <span class="silk-hint">Move cursor across the fabric to pull the silk</span>
-      </div>
-    </div>
+
+        <div class="hero-content">
+          <p class="eyebrow">Cryptographic Key Exchange &amp; Network Traffic Mini-Game</p>
+          <h1 class="hero-title">Secure Channel<br /><em>The Game</em></h1>
+          <p class="hero-subtitle">
+            Establish a shared secret over an untrusted network, outsmart packet loss and node outages,
+            test attacker threats, and verify AES-256-GCM integrity.
+          </p>
+          <div class="hero-actions">
+            <div class="hero-cta-row">
+              <a href="#simulator" id="heroPlayBtn" class="btn-primary">Play Missions</a>
+              <a href="#simulator" id="heroSandboxBtn" class="btn-secondary">Open Sandbox</a>
+              <div class="header-right">
+                <button id="soundToggleBtn" class="toy-btn toy-icon-btn" type="button" aria-pressed="false"
+                  title="Toggle Sound">
+                  <span id="soundIcon" aria-hidden="true">🔊</span>
+                  <span class="sr-only" id="soundText">Sound: On</span>
+                </button>
+
+                <div class="score-card" aria-live="polite">
+                  <div class="score-top">
+                    <span id="totalStarsBadge" class="score-stars-text">STARS: 0/15</span>
+                    <span id="headerStarsRow" class="cartoon-stars" aria-hidden="true">☆☆☆☆☆</span>
+                  </div>
+                  <div id="headerObjective" class="score-sub">LEVEL 1: 100% integrity, <= 35 ms</div>
+                      <div class="score-bottom">
+                        <span id="progressLevelsText">PROGRESS: 0/5 Levels</span>
+                        <button id="hudLevelsBtn" class="mini-link-btn" type="button">All Levels</button>
+                      </div>
+                  </div>
+                  <span class="silk-hint">Move cursor across the fabric to pull the silk</span>
+                </div>
+              </div>
+      </header>
   </header>
 
   <main class="workspace" id="simulator">
     <!-- Top Mode Switcher & Global Game Bar -->
     <nav class="mode-bar" aria-label="Simulator Modes">
-      <div class="mode-tabs" role="tablist" aria-label="Game Mode">
-        <button id="tabMission" class="mode-tab active" role="tab" aria-selected="true" type="button">
-          Mission Mode
-        </button>
-        <button id="tabAttacker" class="mode-tab" role="tab" aria-selected="false" type="button">
-          Attacker Mode
-        </button>
-        <button id="tabSandbox" class="mode-tab" role="tab" aria-selected="false" type="button">
-          Sandbox
-        </button>
-      </div>
-      <div class="mode-meta">
-        <span id="totalStarsBadge" class="mono-pill" title="Total stars earned">★ 0 / 15</span>
-        <button id="soundToggleBtn" class="btn-secondary btn-compact" type="button" aria-pressed="false">
-          Sound: On
-        </button>
-      </div>
-    </nav>
+      <!-- Chunky 3D Mode Switcher Bar -->
+      <nav class="mode-bar" aria-label="Game Modes">
+        <div class="mode-tabs" role="tablist" aria-label="Game Mode">
+          <button id="tabMission" class="mode-tab active" role="tab" aria-selected="true" type="button">
+            Mission Mode
+            <button id="tabMission" class="mode-pill mode-navy active" role="tab" aria-selected="true" type="button">
+              <span class="mode-label">MISSION MODE</span>
+              <span id="missionTabBadge" class="mode-sub-badge">LEVEL 1: CLEAN WIRE</span>
+            </button>
+            <button id="tabAttacker" class="mode-tab" role="tab" aria-selected="false" type="button">
+              Attacker Mode
 
-    <!-- Live Mission HUD -->
-    <section id="missionHud" class="hud-bar hidden" aria-label="Mission Status HUD">
-      <div class="hud-primary">
-        <div class="hud-title-row">
-          <span id="hudLevelBadge" class="status-pill status-slate">L1</span>
-          <strong id="hudTitle">Clean Wire</strong>
-          <span id="hudHazardBadge" class="status-pill status-warn hidden"></span>
-        </div>
-        <p id="hudObjective" class="hud-objective">Objective: —</p>
-      </div>
-      <div class="hud-stats">
-        <div class="hud-stat">
-          <span>PDR</span>
-          <strong id="hudPdr">—</strong>
-        </div>
-        <div class="hud-stat">
-          <span>Latency</span>
-          <strong id="hudLatency">—</strong>
-        </div>
-        <div class="hud-stat">
-          <span>Retries</span>
-          <strong id="hudRetries">—</strong>
-        </div>
-        <div class="hud-stat">
-          <span>Stars</span>
-          <strong id="hudStars" class="hud-stars">☆☆☆</strong>
-        </div>
-      </div>
-      <div class="hud-actions">
-        <button id="hudHintBtn" class="btn-secondary btn-compact" type="button">Hint</button>
-        <button id="hudLevelsBtn" class="btn-secondary btn-compact" type="button">Levels</button>
-      </div>
-    </section>
+              <button id="tabAttacker" class="mode-pill mode-orange" role="tab" aria-selected="false" type="button">
+                <span class="mode-label">ATTACKER MODE (MALLORY)</span>
+              </button>
+              <button id="tabSandbox" class="mode-tab" role="tab" aria-selected="false" type="button">
+                Sandbox
 
-    <!-- Level Select Screen -->
-    <section id="levelSelectPanel" class="panel" aria-label="Mission Level Select">
-      <div class="panel-header">
-        <div>
-          <span class="step-tag">Campaign / 5 Missions</span>
-          <h2>Select a Mission</h2>
+                <button id="tabSandbox" class="mode-pill mode-yellow" role="tab" aria-selected="false" type="button">
+                  <span class="mode-label">SANDBOX</span>
+                  <span class="mode-sub-badge badge-light">Classic Simulator</span>
+                </button>
         </div>
-        <button id="resetProgressBtn" class="btn-secondary btn-compact" type="button">Reset Progress</button>
-      </div>
-      <div id="missionGrid" class="level-grid"></div>
-    </section>
-
-    <!-- Attacker Mode Panel (populated in Attacker Mode) -->
-    <section id="attackerPanel" class="panel hidden" aria-label="Attacker Mode">
-      <div class="panel-header">
-        <div>
-          <span class="step-tag">Adversary Lab / Simulated Attacks</span>
-          <h2 id="attackerHeading">Attacker Mode</h2>
-        </div>
-        <div id="attackerTabs" class="attacker-tabs"></div>
-      </div>
-      <div id="attackerBody"></div>
-    </section>
-
-    <!-- Controls -->
-    <section id="controlsPanel" class="panel controls-panel" aria-label="Simulation Parameters">
-      <div class="panel-header">
-        <div>
-          <span class="step-tag">01 / Configuration</span>
-          <h2 id="controlsHeading">Channel &amp; Network Parameters</h2>
-        </div>
-        <button id="runBtn" class="btn-primary" type="button">Run Simulation</button>
-      </div>
-
-      <div id="missionBriefBar" class="mission-brief hidden"></div>
-
-      <div class="controls-grid">
-        <div class="field field-message">
-          <label for="messageInput">Plaintext Message</label>
-          <input
-            id="messageInput"
-            type="text"
-            maxlength="1000"
-            value="Meet at Gate 4 at 18:30. Coordinates encrypted via DH-AES."
-            placeholder="Enter message to encrypt and transmit..."
-          />
+        <div class="mode-meta">
+          <span id="totalStarsBadge" class="mono-pill" title="Total stars earned">★ 0 / 15</span>
+          <button id="soundToggleBtn" class="btn-secondary btn-compact" type="button" aria-pressed="false">
+            Sound: On
+          </button>
         </div>
 
-        <div class="field">
-          <label for="groupSelect">DH Prime Group</label>
-          <select id="groupSelect">
-            <option value="64">64-bit Educational</option>
-            <option value="256" selected>256-bit Standard</option>
-            <option value="2048">2048-bit RFC 3526</option>
-          </select>
-        </div>
+        <!-- Quick Level Selector Strip (Visible in Mission Mode) -->
+        <div id="quickLevelStrip" class="quick-level-strip" aria-label="Quick Mission Selector"></div>
+      </nav>
 
-        <div class="field">
-          <label for="packetSizeSelect">Packet Size</label>
-          <select id="packetSizeSelect">
-            <option value="16">16 Bytes</option>
-            <option value="24" selected>24 Bytes</option>
-            <option value="32">32 Bytes</option>
-            <option value="64">64 Bytes</option>
-          </select>
-        </div>
+      <!-- Live Mission HUD -->
+      <section id="missionHud" class="hud-bar hidden" aria-label="Mission Status HUD">
+        <div class="hud-primary">
+          <div class="hud-title-row">
+            <span id="hudLevelBadge" class="status-pill status-slate">L1</span>
+            <strong id="hudTitle">Clean Wire</strong>
+            <span id="hudHazardBadge" class="status-pill status-warn hidden"></span>
+            <!-- Level Select Screen (opened when clicking All Levels) -->
+            <section id="levelSelectPanel" class="toy-panel hidden" aria-label="Mission Level Select">
+              <div class="panel-top-row">
+                <div>
+                  <span class="chip-tag">CAMPAIGN · 5 MISSIONS</span>
+                  <h2>Choose Your Mission</h2>
+                </div>
+                <p id="hudObjective" class="hud-objective">Objective: —</p>
+              </div>
+              <div class="hud-stats">
+                <div class="hud-stat">
+                  <span>PDR</span>
+                  <strong id="hudPdr">—</strong>
+                  <div class="panel-top-actions">
+                    <button id="backToMissionBtn" class="toy-btn toy-btn-blue btn-sm" type="button">Back to
+                      Arena</button>
+                    <button id="resetProgressBtn" class="toy-btn toy-btn-ghost btn-sm" type="button">Reset
+                      Progress</button>
+                  </div>
+                  <div class="hud-stat">
+                    <span>Latency</span>
+                    <strong id="hudLatency">—</strong>
+                  </div>
+                  <div class="hud-stat">
+                    <span>Retries</span>
+                    <strong id="hudRetries">—</strong>
+                  </div>
+                  <div class="hud-stat">
+                    <span>Stars</span>
+                    <strong id="hudStars" class="hud-stars">☆☆☆</strong>
+                  </div>
+                </div>
+                <div class="hud-actions">
+                  <button id="hudHintBtn" class="btn-secondary btn-compact" type="button">Hint</button>
+                  <button id="hudLevelsBtn" class="btn-secondary btn-compact" type="button">Levels</button>
+                </div>
+            </section>
 
-        <div class="field">
-          <label for="routingSelect">Routing Strategy</label>
-          <select id="routingSelect">
-            <option value="shortest" selected>Shortest Path (Dijkstra)</option>
-            <option value="multipath">Balanced Multi-Path</option>
-          </select>
-        </div>
+            <!-- Level Select Screen -->
+            <section id="levelSelectPanel" class="panel" aria-label="Mission Level Select">
+              <div class="panel-header">
+                <div>
+                  <span class="step-tag">Campaign / 5 Missions</span>
+                  <h2>Select a Mission</h2>
+                </div>
+                <button id="resetProgressBtn" class="btn-secondary btn-compact" type="button">Reset Progress</button>
+              </div>
+              <div id="missionGrid" class="level-grid"></div>
+            </section>
 
-        <div class="field field-slider">
-          <div class="label-row">
-            <label for="lossSlider">Link Loss Probability</label>
-            <span id="lossValue" class="mono-pill">10%</span>
+            <!-- Attacker Mode Panel (populated in Attacker Mode) -->
+            <section id="attackerPanel" class="panel hidden" aria-label="Attacker Mode">
+              <div class="panel-header">
+                <!-- Attacker Mode Panel -->
+                <section id="attackerPanel" class="toy-panel hidden" aria-label="Attacker Mode">
+                  <div class="panel-top-row">
+                    <div>
+                      <span class="step-tag">Adversary Lab / Simulated Attacks</span>
+                      <span class="chip-tag chip-orange">ADVERSARY LAB · SIMULATED ATTACKS</span>
+                      <h2 id="attackerHeading">Attacker Mode</h2>
+                    </div>
+                    <div id="attackerTabs" class="attacker-tabs"></div>
+                  </div>
+                  <div id="attackerBody"></div>
+                </section>
+
+                <!-- Controls -->
+                <section id="controlsPanel" class="panel controls-panel" aria-label="Simulation Parameters">
+                  <div class="panel-header">
+                    <div>
+                      <span class="step-tag">01 / Configuration</span>
+                      <h2 id="controlsHeading">Channel &amp; Network Parameters</h2>
+                      <!-- Main 2-Column Game Arena (Mission & Sandbox) -->
+                      <section id="arenaGrid" class="arena-grid" aria-label="Game Arena">
+                        <!-- Left Sidebar: Objective & Player Configuration -->
+                        <aside id="controlsPanel" class="toy-panel sidebar-panel" aria-label="Player Configuration">
+                          <div class="sidebar-head">
+                            <div class="sidebar-title-row">
+                              <h2 id="controlsHeading">LEVEL 1: CLEAN WIRE</h2>
+                              <button id="hudHintBtn" class="toy-btn toy-btn-gold btn-xs" type="button"
+                                title="Show Mission Hint">Hint</button>
+                            </div>
+                            <div class="sidebar-stars-bar" id="missionHud">
+                              <span id="hudLevelBadge" class="chip-tag">L1</span>
+                              <span id="hudTitle" class="sr-only">Clean Wire</span>
+                              <span id="hudStars" class="hud-stars">☆☆☆</span>
+                              <span id="hudHazardBadge" class="hazard-pill hidden"></span>
+                            </div>
+                          </div>
+                          <button id="runBtn" class="btn-primary" type="button">Run Simulation</button>
+                    </div>
+
+                    <div id="missionBriefBar" class="mission-brief hidden"></div>
+
+                    <div class="controls-grid">
+                      <div class="field field-message">
+                        <label for="messageInput">Plaintext Message</label>
+                        <input id="messageInput" type="text" maxlength="1000"
+                          value="Meet at Gate 4 at 18:30. Coordinates encrypted via DH-AES."
+                          placeholder="Enter message to encrypt and transmit..." />
+                        <!-- Objective Card -->
+                        <div id="objectiveCard" class="objective-card">
+                          <div class="objective-card-head">
+                            <span>Objective Card</span>
+                            <span class="warn-tri" aria-hidden="true">▲</span>
+                          </div>
+                          <p id="hudObjective" class="objective-main">Deliver message with 100% integrity under 35 ms.
+                          </p>
+                          <p id="missionBriefBar" class="objective-warn"></p>
+                        </div>
+
+                        <div class="field">
+                          <label for="groupSelect">DH Prime Group</label>
+                          <select id="groupSelect">
+                            <option value="64">64-bit Educational</option>
+                            <option value="256" selected>256-bit Standard</option>
+                            <option value="2048">2048-bit RFC 3526</option>
+                          </select>
+                        </div>
+                        <h3 class="config-heading">Player Configuration</h3>
+
+                        <div class="field">
+                          <label for="packetSizeSelect">Packet Size</label>
+                          <select id="packetSizeSelect">
+                            <option value="16">16 Bytes</option>
+                            <option value="24" selected>24 Bytes</option>
+                            <option value="32">32 Bytes</option>
+                            <option value="64">64 Bytes</option>
+                          </select>
+                        </div>
+                        <div class="config-form">
+                          <div class="field">
+                            <label for="messageInput">Payload Message</label>
+                            <input id="messageInput" type="text" maxlength="1000"
+                              value="Meet at Gate 4 at 18:30. Coordinates encrypted via DH-AES."
+                              placeholder="Enter secret message..." />
+                          </div>
+
+                          <div class="field">
+                            <label for="routingSelect">Routing Strategy</label>
+                            <select id="routingSelect">
+                              <option value="shortest" selected>Shortest Path (Dijkstra)</option>
+                              <option value="multipath">Balanced Multi-Path</option>
+                            </select>
+                          </div>
+                          <div class="field">
+                            <label for="groupSelect">DH Group</label>
+                            <select id="groupSelect">
+                              <option value="64">MODP 64-bit (Weak Educational)</option>
+                              <option value="256" selected>MODP 256-bit (Standard)</option>
+                              <option value="2048">MODP 2048-bit (Recommended)</option>
+                            </select>
+                          </div>
+
+                          <div class="field field-slider">
+                            <div class="label-row">
+                              <label for="lossSlider">Link Loss Probability</label>
+                              <span id="lossValue" class="mono-pill">10%</span>
+                              <div class="field">
+                                <label for="packetSizeSelect">Packet Size</label>
+                                <div class="stepper-box">
+                                  <select id="packetSizeSelect" class="stepper-select" aria-label="Packet Size">
+                                    <option value="16">16 bytes</option>
+                                    <option value="24" selected>24 bytes</option>
+                                    <option value="32">32 bytes</option>
+                                    <option value="64">64 bytes</option>
+                                  </select>
+                                  <div class="stepper-btns">
+                                    <button id="pktMinusBtn" class="step-btn step-minus" type="button"
+                                      aria-label="Decrease packet size">−</button>
+                                    <button id="pktPlusBtn" class="step-btn step-plus" type="button"
+                                      aria-label="Increase packet size">+</button>
+                                  </div>
+                                </div>
+                              </div>
+                              <input id="lossSlider" type="range" min="0" max="40" step="1" value="10" />
+                            </div>
+
+                            <div class="field field-toggle">
+                              <label for="retransmitToggle">Auto-Retransmit (ARQ)</label>
+                              <label class="toggle">
+                                <input id="retransmitToggle" type="checkbox" />
+                                <span class="toggle-track"></span>
+                                <span class="toggle-text" id="retransmitLabel">Off (Unreliable)</span>
+                              </label>
+                            </div>
+                          </div>
+                </section>
+                <div class="field">
+                  <label for="routingSelect">Routing Strategy</label>
+                  <select id="routingSelect">
+                    <option value="shortest" selected>Shortest Path (Dijkstra)</option>
+                    <option value="multipath">Multi-Path / Balanced</option>
+                  </select>
+                </div>
+
+                <!-- Stage 1: Diffie-Hellman & AES -->
+                <section id="dhPanel" class="panel" aria-label="Diffie-Hellman Key Exchange">
+                  <div class="panel-header">
+                    <div>
+                      <span class="step-tag">02 / Key Establishment &amp; Encryption</span>
+                      <h2>Diffie-Hellman Exchange &amp; AES-256-GCM</h2>
+                    </div>
+                    <span id="dhStatusBadge" class="status-pill status-slate">Awaiting Run</span>
+                  </div>
+                  <div class="field" id="lossField">
+                    <div class="label-row">
+                      <label for="lossSlider">Base Link Loss</label>
+                      <span id="lossValue" class="mono-pill">10%</span>
+                    </div>
+                    <input id="lossSlider" type="range" min="0" max="40" step="1" value="10" />
+                  </div>
+
+                  <!-- Step-by-step animated handshake wire -->
+                  <div id="dhWireStage" class="dh-wire-stage" aria-live="polite">
+                    <div class="wire-node" id="wireSourceNode">
+                      <span class="wire-node-label">Source</span>
+                      <small id="wireSourceState">Idle</small>
+                      <div class="field arq-row">
+                        <label for="retransmitToggle">ARQ Retransmission</label>
+                        <label class="game-toggle">
+                          <input id="retransmitToggle" type="checkbox" />
+                          <span class="game-toggle-track">
+                            <span class="toggle-state-text" id="retransmitLabel">OFF</span>
+                          </span>
+                        </label>
+                      </div>
+
+                      <button id="runBtn" class="toy-btn toy-btn-coral btn-launch" type="button">
+                        INITIATE TRANSMISSION
+                      </button>
+                      <button id="replayBtn" class="toy-btn toy-btn-ghost btn-sm btn-full" type="button">
+                        Replay Packet Flow
+                      </button>
+                    </div>
+                    <div class="wire-track">
+                      <div class="wire-line"></div>
+                      <span id="wireTokenA" class="wire-token wire-token-a">A = gᵃ mod p</span>
+                      <span id="wireTokenB" class="wire-token wire-token-b">B = gᵇ mod p</span>
+                      <span id="wireStageNote" class="wire-stage-note">Ready for key exchange</span>
+                    </div>
+                    <div class="wire-node" id="wireDestNode">
+                      <span class="wire-node-label">Destination</span>
+                      <small id="wireDestState">Idle</small>
+                    </div>
+                  </div>
+                  </aside>
+
+                  <div class="dh-grid">
+                    <article class="dh-card" id="srcDhCard">
+                      <h3>Source System</h3>
+                      <div class="kv-list">
+                        <div class="kv">
+                          <span>Private Key (a)</span>
+                          <code class="copyable" id="srcPriv">—</code>
+                          <!-- Right Main Stage: Dark Blueprint Arena -->
+                          <div class="blueprint-stage" id="networkPanel">
+                            <!-- Key Exchange Sub-Arena -->
+                            <div class="kx-arena-box" id="dhPanel">
+                              <div class="kx-arena-title">
+                                <span id="kxStageHeading">Key Exchange Ready (DH 256-bit)</span>
+                                <span id="dhStatusBadge" class="arena-badge badge-slate">Awaiting Run</span>
+                              </div>
+
+                              <div id="dhWireStage" class="kx-wire-row" aria-live="polite">
+                                <!-- Alice Blocky Monitor -->
+                                <div class="kx-actor" id="wireSourceNode">
+                                  <div class="actor-avatar">
+                                    <svg viewBox="0 0 64 58" width="54" height="48" aria-hidden="true">
+                                      <rect x="8" y="6" width="48" height="34" rx="5" fill="#94a3b8" stroke="#0f172a"
+                                        stroke-width="2.5" />
+                                      <rect x="13" y="11" width="38" height="24" rx="2.5" fill="#38bdf8"
+                                        stroke="#0f172a" stroke-width="1.8" />
+                                      <path d="M18 19H34M18 25H42" stroke="#e0f2fe" stroke-width="2.5"
+                                        stroke-linecap="round" />
+                                      <rect x="25" y="40" width="14" height="6" fill="#64748b" stroke="#0f172a"
+                                        stroke-width="2" />
+                                      <rect x="16" y="46" width="32" height="6" rx="2.5" fill="#cbd5e1" stroke="#0f172a"
+                                        stroke-width="2" />
+                                    </svg>
+                                  </div>
+                                  <div class="actor-name">ALICE</div>
+                                  <small id="wireSourceState">holding public A = gᵃ mod p</small>
+                                </div>
+                                <div class="kv">
+                                  <span>Public Key (A = gᵃ mod p)</span>
+                                  <code class="copyable" id="srcPub">—</code>
+
+                                  <!-- Key Track -->
+                                  <div class="kx-track">
+                                    <div class="kx-rail kx-rail-top"></div>
+                                    <div class="kx-rail kx-rail-bot"></div>
+                                    <span id="wireTokenA" class="key-sprite key-a" aria-hidden="true">🔑 A</span>
+                                    <span id="wireTokenB" class="key-sprite key-b" aria-hidden="true">🔑 B</span>
+                                    <div id="wireStageNote" class="kx-status-pill">Ready for Diffie-Hellman handshake
+                                    </div>
+                                  </div>
+                                  <div class="kv">
+                                    <span>Computed Secret (Bᵃ mod p)</span>
+                                    <code class="copyable" id="srcShared">—</code>
+
+                                    <!-- Bob Blocky Character -->
+                                    <div class="kx-actor" id="wireDestNode">
+                                      <div class="actor-avatar">
+                                        <svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true">
+                                          <!-- Cap -->
+                                          <path d="M16 20C16 12 23 8 32 8C41 8 48 12 48 20H16Z" fill="#ef4444"
+                                            stroke="#0f172a" stroke-width="2.3" />
+                                          <rect x="14" y="18" width="38" height="5" rx="2.5" fill="#2563eb"
+                                            stroke="#0f172a" stroke-width="2" />
+                                          <!-- Blocky Head -->
+                                          <rect x="18" y="22" width="28" height="22" rx="6" fill="#fed7aa"
+                                            stroke="#0f172a" stroke-width="2.3" />
+                                          <circle cx="26" cy="31" r="2.2" fill="#0f172a" />
+                                          <circle cx="38" cy="31" r="2.2" fill="#0f172a" />
+                                          <path d="M27 37Q32 41 37 37" fill="none" stroke="#0f172a" stroke-width="2.2"
+                                            stroke-linecap="round" />
+                                          <!-- Blocky Torso -->
+                                          <rect x="15" y="44" width="34" height="15" rx="4" fill="#3b82f6"
+                                            stroke="#0f172a" stroke-width="2.3" />
+                                        </svg>
+                                      </div>
+                                      <div class="actor-name">BOB</div>
+                                      <small id="wireDestState">holding public B = gᵇ mod p</small>
+                                    </div>
+                                  </div>
+                    </article>
+
+                    <article class="dh-card dh-channel">
+                      <h3>Public Channel &amp; KDF</h3>
+                      <div class="kv-list">
+                        <div class="kv">
+                          <span>Prime Modulus (p) &amp; Generator (g)</span>
+                          <code class="copyable" id="dhPrime">—</code>
+                          <!-- Shared Secret Popup Badge -->
+                          <div id="sharedSecretBadge" class="shared-secret-banner hidden">
+                            <span class="secret-lock-icon" aria-hidden="true">🔒</span>
+                            <div>
+                              <strong id="sharedSecretTitle">SHARED SECRET GENERATED:</strong>
+                              <span id="sharedSecretFormula">K = g^(ab) mod p → AES-256-GCM Verified</span>
+                            </div>
+                          </div>
+                          <div class="kv">
+                            <span>Derived AES-256 Key (SHA-256)</span>
+                            <code class="copyable highlight-code" id="aesKey">—</code>
+                          </div>
+                          <div class="kv">
+                            <span>AES-GCM Ciphertext + Nonce</span>
+                            <code class="copyable" id="cipherPreview">—</code>
+                          </div>
+                        </div>
+                    </article>
+                  </div>
+
+                  <article class="dh-card" id="dstDhCard">
+                    <h3>Destination System</h3>
+                    <div class="kv-list">
+                      <div class="kv">
+                        <span>Private Key (b)</span>
+                        <code class="copyable" id="dstPriv">—</code>
+                        <!-- 2D Toy Network Topology Map -->
+                        <div class="topology-arena">
+                          <svg id="topologySvg" viewBox="0 0 700 325" role="img"
+                            aria-label="2D Game Network Topology Map"></svg>
+
+                          <!-- Bottom-Right HUD Cards & Event Log Overlay -->
+                          <div class="arena-hud-overlay">
+                            <div class="hud-cards-grid">
+                              <div class="hud-mini-card hud-card-green" id="hudIntegrityCard">
+                                <span class="hud-mini-label">INTEGRITY:</span>
+                                <strong class="hud-mini-val" id="metricDecrypt">—</strong>
+                                <span class="hud-mini-sub" id="decryptBadgeText">Awaiting run</span>
+                              </div>
+                              <div class="hud-mini-card hud-card-amber">
+                                <span class="hud-mini-label">PDR (Delivery Rate):</span>
+                                <strong class="hud-mini-val" id="metricPdr">—</strong>
+                                <span class="hud-mini-sub" id="metricLossSub">Loss: —</span>
+                              </div>
+                              <div class="hud-mini-card hud-card-slate">
+                                <span class="hud-mini-label">AVG LATENCY:</span>
+                                <strong class="hud-mini-val" id="metricLatency">—</strong>
+                                <span class="hud-mini-sub" id="hudLatencyTarget">—</span>
+                              </div>
+                              <div class="hud-mini-card hud-card-slate">
+                                <span class="hud-mini-label">RETRANSMISSIONS:</span>
+                                <strong class="hud-mini-val" id="metricPackets">—</strong>
+                                <span class="hud-mini-sub" id="metricRetrySub">Retries: —</span>
+                              </div>
+                              <div class="hud-mini-card hud-card-gold">
+                                <span class="hud-mini-label">STAR TARGET:</span>
+                                <strong class="hud-mini-val" id="hudStarTarget">—</strong>
+                                <span class="hud-mini-sub" id="metricGroupSub">Group: —</span>
+                              </div>
+                            </div>
+                            <div class="kv">
+                              <span>Public Key (B = gᵇ mod p)</span>
+                              <code class="copyable" id="dstPub">—</code>
+                            </div>
+                            <div class="kv">
+                              <span>Computed Secret (Aᵇ mod p)</span>
+                              <code class="copyable" id="dstShared">—</code>
+                            </div>
+
+                            <pre id="arenaEventLog"
+                              class="arena-terminal">0.00s: Ready! Configure parameters and click INITIATE TRANSMISSION.</pre>
+                          </div>
+                  </article>
+              </div>
           </div>
-          <input id="lossSlider" type="range" min="0" max="40" step="1" value="10" />
-        </div>
+      </section>
 
-        <div class="field field-toggle">
-          <label for="retransmitToggle">Auto-Retransmit (ARQ)</label>
-          <label class="toggle">
-            <input id="retransmitToggle" type="checkbox" />
-            <span class="toggle-track"></span>
-            <span class="toggle-text" id="retransmitLabel">Off (Unreliable)</span>
-          </label>
-        </div>
-      </div>
-    </section>
+      <!-- Stage 2: Network Topology & Performance -->
+      <section id="networkPanel" class="panel" aria-label="Network Simulation and Performance">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag">03 / Packet Routing &amp; Performance</span>
+            <h2>Network Traffic &amp; Decryption Verification</h2>
+            <!-- Bottom Inspector Panels: Decrypted Payload, Crypto Keys & Packet Telemetry -->
+            <section id="inspectorSection" class="inspector-grid">
+              <div class="toy-panel inspector-card">
+                <div class="panel-top-row compact-row">
+                  <div>
+                    <span class="chip-tag">01 / CRYPTOGRAPHIC DETAILS</span>
+                    <h3>Diffie-Hellman Keys &amp; AES-256-GCM</h3>
+                  </div>
+                  <span id="metricBytesSub" class="mono-pill">Wire: —</span>
+                </div>
+                <button id="replayBtn" class="btn-secondary" type="button">Replay Packet Flow</button>
+              </div>
 
-    <!-- Stage 1: Diffie-Hellman & AES -->
-    <section id="dhPanel" class="panel" aria-label="Diffie-Hellman Key Exchange">
-      <div class="panel-header">
-        <div>
-          <span class="step-tag">02 / Key Establishment &amp; Encryption</span>
-          <h2>Diffie-Hellman Exchange &amp; AES-256-GCM</h2>
-        </div>
-        <span id="dhStatusBadge" class="status-pill status-slate">Awaiting Run</span>
-      </div>
+              <div class="metrics-row">
+                <div class="metric-card">
+                  <span class="metric-label">Delivery Rate (PDR)</span>
+                  <strong class="metric-value" id="metricPdr">—</strong>
+                  <span class="metric-sub" id="metricLossSub">Loss: —</span>
+                </div>
+                <div class="metric-card">
+                  <span class="metric-label">Packets</span>
+                  <strong class="metric-value" id="metricPackets">—</strong>
+                  <span class="metric-sub" id="metricRetrySub">Retransmissions: —</span>
+                </div>
+                <div class="metric-card">
+                  <span class="metric-label">Average Latency</span>
+                  <strong class="metric-value" id="metricLatency">—</strong>
+                  <span class="metric-sub" id="metricBytesSub">Wire overhead: —</span>
+                </div>
+                <div class="metric-card">
+                  <span class="metric-label">AES Verification</span>
+                  <strong class="metric-value" id="metricDecrypt">—</strong>
+                  <span class="metric-sub" id="metricGroupSub">Group: —</span>
+                </div>
+              </div>
+              <div class="dh-cards-row">
+                <article class="kv-box" id="srcDhCard">
+                  <h4>Alice (Origin)</h4>
+                  <div class="kv"><span>Private (a)</span><code class="copyable" id="srcPriv">—</code></div>
+                  <div class="kv"><span>Public (A = gᵃ mod p)</span><code class="copyable" id="srcPub">—</code></div>
+                  <div class="kv"><span>Shared (Bᵃ mod p)</span><code class="copyable" id="srcShared">—</code></div>
+                </article>
 
-      <!-- Step-by-step animated handshake wire -->
-      <div id="dhWireStage" class="dh-wire-stage" aria-live="polite">
-        <div class="wire-node" id="wireSourceNode">
-          <span class="wire-node-label">Source</span>
-          <small id="wireSourceState">Idle</small>
-        </div>
-        <div class="wire-track">
-          <div class="wire-line"></div>
-          <span id="wireTokenA" class="wire-token wire-token-a">A = gᵃ mod p</span>
-          <span id="wireTokenB" class="wire-token wire-token-b">B = gᵇ mod p</span>
-          <span id="wireStageNote" class="wire-stage-note">Ready for key exchange</span>
-        </div>
-        <div class="wire-node" id="wireDestNode">
-          <span class="wire-node-label">Destination</span>
-          <small id="wireDestState">Idle</small>
-        </div>
-      </div>
+                <div class="network-split">
+                  <div class="topology-box">
+                    <div class="box-title">
+                      <span>Simulated Network Topology</span>
+                      <span class="legend">
+                        <i class="dot dot-ok"></i> Delivered
+                        <i class="dot dot-drop"></i> Dropped
+                      </span>
+                    </div>
+                    <svg id="topologySvg" viewBox="0 0 660 260" role="img" aria-label="Network topology diagram"></svg>
+                    <article class="kv-box kv-channel">
+                      <h4>Public Wire &amp; KDF</h4>
+                      <div class="kv"><span>Prime (p) &amp; Generator (g)</span><code class="copyable"
+                          id="dhPrime">—</code></div>
+                      <div class="kv"><span>Derived AES-256 Key</span><code class="copyable highlight-code"
+                          id="aesKey">—</code></div>
+                      <div class="kv"><span>AES-GCM Ciphertext</span><code class="copyable" id="cipherPreview">—</code>
+                      </div>
+                    </article>
 
-      <div class="dh-grid">
-        <article class="dh-card" id="srcDhCard">
-          <h3>Source System</h3>
-          <div class="kv-list">
-            <div class="kv">
-              <span>Private Key (a)</span>
-              <code class="copyable" id="srcPriv">—</code>
-            </div>
-            <div class="kv">
-              <span>Public Key (A = gᵃ mod p)</span>
-              <code class="copyable" id="srcPub">—</code>
-            </div>
-            <div class="kv">
-              <span>Computed Secret (Bᵃ mod p)</span>
-              <code class="copyable" id="srcShared">—</code>
-            </div>
-          </div>
-        </article>
+                    <article class="kv-box" id="dstDhCard">
+                      <h4>Bob (Destination)</h4>
+                      <div class="kv"><span>Private (b)</span><code class="copyable" id="dstPriv">—</code></div>
+                      <div class="kv"><span>Public (B = gᵇ mod p)</span><code class="copyable" id="dstPub">—</code>
+                      </div>
+                      <div class="kv"><span>Shared (Aᵇ mod p)</span><code class="copyable" id="dstShared">—</code></div>
+                    </article>
+                  </div>
 
-        <article class="dh-card dh-channel">
-          <h3>Public Channel &amp; KDF</h3>
-          <div class="kv-list">
-            <div class="kv">
-              <span>Prime Modulus (p) &amp; Generator (g)</span>
-              <code class="copyable" id="dhPrime">—</code>
-            </div>
-            <div class="kv">
-              <span>Derived AES-256 Key (SHA-256)</span>
-              <code class="copyable highlight-code" id="aesKey">—</code>
-            </div>
-            <div class="kv">
-              <span>AES-GCM Ciphertext + Nonce</span>
-              <code class="copyable" id="cipherPreview">—</code>
-            </div>
-          </div>
-        </article>
+                  <div class="output-box">
+                    <div class="box-title">
+                      <span>Destination Decrypted Output</span>
+                      <div class="decrypted-banner">
+                        <div class="decrypted-head">
+                          <strong>Bob Decrypted Output</strong>
+                          <span id="decryptBadge" class="status-pill">—</span>
+                        </div>
+                        <p id="decryptedOutput" class="decrypted-text">Run the simulation to inspect decrypted data.</p>
+                        <p id="decryptedOutput" class="decrypted-text">Initiate transmission to verify decrypted output.
+                        </p>
+                      </div>
+                    </div>
 
-        <article class="dh-card" id="dstDhCard">
-          <h3>Destination System</h3>
-          <div class="kv-list">
-            <div class="kv">
-              <span>Private Key (b)</span>
-              <code class="copyable" id="dstPriv">—</code>
-            </div>
-            <div class="kv">
-              <span>Public Key (B = gᵇ mod p)</span>
-              <code class="copyable" id="dstPub">—</code>
-            </div>
-            <div class="kv">
-              <span>Computed Secret (Aᵇ mod p)</span>
-              <code class="copyable" id="dstShared">—</code>
-            </div>
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <!-- Stage 2: Network Topology & Performance -->
-    <section id="networkPanel" class="panel" aria-label="Network Simulation and Performance">
-      <div class="panel-header">
-        <div>
-          <span class="step-tag">03 / Packet Routing &amp; Performance</span>
-          <h2>Network Traffic &amp; Decryption Verification</h2>
-        </div>
-        <button id="replayBtn" class="btn-secondary" type="button">Replay Packet Flow</button>
-      </div>
-
-      <div class="metrics-row">
-        <div class="metric-card">
-          <span class="metric-label">Delivery Rate (PDR)</span>
-          <strong class="metric-value" id="metricPdr">—</strong>
-          <span class="metric-sub" id="metricLossSub">Loss: —</span>
-        </div>
-        <div class="metric-card">
-          <span class="metric-label">Packets</span>
-          <strong class="metric-value" id="metricPackets">—</strong>
-          <span class="metric-sub" id="metricRetrySub">Retransmissions: —</span>
-        </div>
-        <div class="metric-card">
-          <span class="metric-label">Average Latency</span>
-          <strong class="metric-value" id="metricLatency">—</strong>
-          <span class="metric-sub" id="metricBytesSub">Wire overhead: —</span>
-        </div>
-        <div class="metric-card">
-          <span class="metric-label">AES Verification</span>
-          <strong class="metric-value" id="metricDecrypt">—</strong>
-          <span class="metric-sub" id="metricGroupSub">Group: —</span>
-        </div>
-      </div>
-
-      <div class="network-split">
-        <div class="topology-box">
-          <div class="box-title">
-            <span>Simulated Network Topology</span>
-            <span class="legend">
-              <i class="dot dot-ok"></i> Delivered
-              <i class="dot dot-drop"></i> Dropped
-            </span>
-          </div>
-          <svg id="topologySvg" viewBox="0 0 660 260" role="img" aria-label="Network topology diagram"></svg>
-        </div>
-
-        <div class="output-box">
-          <div class="box-title">
-            <span>Destination Decrypted Output</span>
-            <span id="decryptBadge" class="status-pill">—</span>
-          </div>
-          <p id="decryptedOutput" class="decrypted-text">Run the simulation to inspect decrypted data.</p>
-        </div>
-      </div>
-
-      <div class="table-wrap">
-        <table class="packet-table">
-          <thead>
-            <tr>
-              <th>Seq</th>
-              <th>Size</th>
-              <th>Route Path</th>
-              <th>Attempts</th>
-              <th>Latency</th>
-              <th>Encrypted Chunk (Hex)</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody id="packetTableBody">
-            <tr>
-              <td colspan="7" class="empty-cell">No packets transmitted yet.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+                    <div class="table-wrap">
+                      <table class="packet-table">
+                        <thead>
+                          <tr>
+                            <th>Seq</th>
+                            <th>Size</th>
+                            <th>Route Path</th>
+                            <th>Attempts</th>
+                            <th>Latency</th>
+                            <th>Encrypted Chunk (Hex)</th>
+                            <th>Status</th>
+                          </tr>
+                        </thead>
+                        <tbody id="packetTableBody">
+                          <tr>
+                            <td colspan="7" class="empty-cell">No packets transmitted yet.</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                      <div class="toy-panel inspector-card">
+                        <div class="panel-top-row compact-row">
+                          <div>
+                            <span class="chip-tag">02 / PACKET LOG</span>
+                            <h3>Packet Route &amp; ARQ Trace</h3>
+                          </div>
+                          <div class="hidden-hud-mirrors" aria-hidden="true">
+                            <span id="hudPdr"></span>
+                            <span id="hudLatency"></span>
+                            <span id="hudRetries"></span>
+                          </div>
+                        </div>
+                        <div class="table-wrap">
+                          <table class="packet-table">
+                            <thead>
+                              <tr>
+                                <th>Seq</th>
+                                <th>Size</th>
+                                <th>Route Path</th>
+                                <th>Tries</th>
+                                <th>Latency</th>
+                                <th>Payload (Hex)</th>
+                                <th>Status</th>
+                              </tr>
+                            </thead>
+                            <tbody id="packetTableBody">
+                              <tr>
+                                <td colspan="7" class="empty-cell">No packets transmitted yet.</td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+            </section>
   </main>
+  </div>
 
   <footer class="site-footer">
     <span>Diffie-Hellman Key Exchange &bull; AES-256-GCM &bull; Probabilistic Network Routing</span>
+    <span>Secure Channel: The Game &bull; Diffie-Hellman Key Exchange &bull; AES-256-GCM &bull; 2D Network Arena</span>
   </footer>
 
   <div id="copyToast" class="toast" role="status" aria-live="polite">Copied to clipboard</div>
@@ -359,8 +691,13 @@
         <div>
           <span id="modalEyebrow" class="step-tag">Mission Report</span>
           <h2 id="modalTitle">Channel Established</h2>
+          <span id="modalEyebrow" class="chip-tag">MISSION REPORT</span>
+          <h2 id="modalTitle">Channel Secured!</h2>
         </div>
-        <button id="modalCloseBtn" class="btn-secondary btn-compact" type="button" aria-label="Close modal">&times;</button>
+        <button id="modalCloseBtn" class="btn-secondary btn-compact" type="button"
+          aria-label="Close modal">&times;</button>
+        <button id="modalCloseBtn" class="toy-btn toy-btn-ghost btn-xs" type="button"
+          aria-label="Close modal">&times;</button>
       </div>
       <div id="modalStars" class="modal-stars" aria-label="Stars earned">★★★</div>
       <p id="modalSummary" class="modal-summary"></p>
@@ -370,6 +707,9 @@
         <button id="modalReplayBtn" class="btn-secondary" type="button">Replay Animation</button>
         <button id="modalRetryBtn" class="btn-secondary" type="button">Retry</button>
         <button id="modalNextBtn" class="btn-primary" type="button">Next Mission</button>
+        <button id="modalReplayBtn" class="toy-btn toy-btn-ghost btn-sm" type="button">Replay Flow</button>
+        <button id="modalRetryBtn" class="toy-btn toy-btn-blue btn-sm" type="button">Retry</button>
+        <button id="modalNextBtn" class="toy-btn toy-btn-coral btn-sm" type="button">Next Level</button>
       </div>
     </div>
   </div>
@@ -379,4 +719,5 @@
   <script src="/static/app.js"></script>
   <script src="/static/attacker.js"></script>
 </body>
+
 </html>
